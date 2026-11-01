@@ -20,6 +20,7 @@ use App\Services\AuditLogService;
 use App\Services\DashboardService;
 use App\Services\UserService;
 use App\Enums\RoleId;
+use App\Events\ProgramSlotsUpdated;
 
 class InterviewerDashboardController extends Controller
 {
@@ -258,7 +259,7 @@ class InterviewerDashboardController extends Controller
         try {
             $gradeOverrideApplied = false;
 
-            DB::transaction(function () use ($application, $grades, $userId, $interviewerInProgress, $programId, $startTime, $customNotes, &$gradeOverrideApplied) {
+            DB::transaction(function () use ($application, $grades, $userId, $interviewerInProgress, $programId, $startTime, $customNotes, &$gradeOverrideApplied, &$program) {
                 // Lock application row first (consistent lock order: application → program)
                 $freshApplication = \App\Models\Application::lockForUpdate()->findOrFail($application->id);
 
@@ -341,6 +342,15 @@ class InterviewerDashboardController extends Controller
             }
 
             $this->auditLogService->logActivity('UPDATE', 'Applications', $auditDescription, null, 'ADMISSION_DATA');
+
+            try {
+                event(new ProgramSlotsUpdated($programId, $program->slots));
+            } catch (\Throwable $e) {
+                Log::error('ProgramSlotsUpdated broadcast failed', [
+                    'program_id' => $programId,
+                    'error'      => $e->getMessage(),
+                ]);
+            }
 
             return response()->json(['message' => 'Application accepted.']);
         } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {

@@ -82,8 +82,12 @@ onMounted(async () => {
             if (!exists) closeUserCard()
         }
     }, 10000)
+    window.Echo?.private('applicant-queue.records').listen('ApplicantQueueUpdated', async () => { await Promise.all([fetchUsers(), fetchStats()]); })
 })
-onBeforeUnmount(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
+onBeforeUnmount(() => {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer)
+    window.Echo?.leave('applicant-queue.records')
+})
 
 // ── Applicant queue ───────────────────────────────────────────────────────────
 const searchQuery = ref('')

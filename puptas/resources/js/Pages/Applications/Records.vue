@@ -201,6 +201,7 @@ onMounted(() => {
     fetchPrograms();
     document.addEventListener('click', handleOutsideClick);
     autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+    window.Echo?.private('applicant-queue.records').listen('ApplicantQueueUpdated', () => fetchUsers());
 });
 
 onBeforeUnmount(() => {
@@ -209,6 +210,7 @@ onBeforeUnmount(() => {
         clearInterval(autoRefreshTimer.value);
         autoRefreshTimer.value = null;
     }
+    window.Echo?.leave('applicant-queue.records');
 });
 
 const filteredUsers = computed(() => {
