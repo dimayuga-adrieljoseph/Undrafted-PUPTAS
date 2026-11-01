@@ -72,10 +72,19 @@ const totalSlots = computed(() => programs.value.reduce((acc, p) => acc + (p.slo
 onMounted(() => {
     fetchPrograms();
     pollInterval = setInterval(() => fetchPrograms(true), 30000);
+
+    if (window.Echo && page.props.auth?.user) {
+        window.Echo.private('program-slots')
+            .listen('ProgramSlotsUpdated', (e) => {
+                const prog = programs.value.find(p => p.id === e.program_id);
+                if (prog) prog.slots = e.slots;
+            });
+    }
 });
 
 onUnmounted(() => {
     if (pollInterval) clearInterval(pollInterval);
+    window.Echo?.leave('program-slots');
 });
 </script>
 

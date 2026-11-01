@@ -1,5 +1,6 @@
 .kiro
 VAPT_CHECKLIST.md
+docker.env
 
 # Composer tooling should never be committed
 puptas/composer-setup.php

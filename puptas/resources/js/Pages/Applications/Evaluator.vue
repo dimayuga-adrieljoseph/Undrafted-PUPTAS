@@ -216,11 +216,22 @@ onMounted(() => {
     fetchUsers();
     document.addEventListener('click', handleOutsideClick);
     autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+
+    if (window.Echo && page.props.auth?.user) {
+        const stage = page.props.stage || (page.props.auth.user.role_id === 3 ? 'document_evaluator' : 'grade_evaluator');
+        window.Echo.private(`applicant-queue.${stage}`)
+            .listen('ApplicantQueueUpdated', () => { fetchUsers(); });
+    }
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleOutsideClick);
     if (autoRefreshTimer.value) { clearInterval(autoRefreshTimer.value); autoRefreshTimer.value = null; }
+
+    if (window.Echo && page.props.auth?.user) {
+        const stage = page.props.stage || (page.props.auth.user.role_id === 3 ? 'document_evaluator' : 'grade_evaluator');
+        window.Echo?.leave(`applicant-queue.${stage}`);
+    }
 });
 
 const filteredUsers = computed(() => {
