@@ -2,6 +2,8 @@
 
 namespace App\Exceptions;
 
+use App\Models\AuditLog;
+use App\Services\AuditLogService;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -69,6 +71,11 @@ class Handler extends ExceptionHandler
             }
 
             if ($e instanceof ThrottleRequestsException) {
+                // Log brute-force / rate-limit hits as SECURITY events so the
+                // DetectSuspiciousActivity command (and the Superadmin log view)
+                // can surface repeated attempts against authentication endpoints.
+                $this->logThrottleHit($request, $e);
+
                 return back()->with('error', 'Too many requests. Please try again in a few minutes.');
             }
 
@@ -119,6 +126,8 @@ class Handler extends ExceptionHandler
             }
 
             if ($e instanceof ThrottleRequestsException) {
+                $this->logThrottleHit($request, $e);
+
                 return response()->json([
                     'success'     => false,
                     'message'     => 'Too many attempts. Please wait before trying again.',
@@ -148,6 +157,45 @@ class Handler extends ExceptionHandler
     }
 
     private static bool $isLogging = false;
+
+    /**
+     * Write a SECURITY audit log entry when a rate-limit (429) is hit.
+     * Fires only on authentication-related routes to avoid flooding the log
+     * with noise from high-traffic API throttles (e.g. external-api limits).
+     * Uses a try/catch so an audit-log failure never masks the original 429.
+     */
+    private function logThrottleHit(Request $request, ThrottleRequestsException $e): void
+    {
+        // Only audit auth-related throttle hits; skip generic API rate limits
+        $authPaths = ['login', 'logout', 'password', 'emergency-login', 'register', 'two-factor'];
+        $isAuthPath = collect($authPaths)->contains(fn ($path) => str_contains($request->path(), $path));
+
+        if (! $isAuthPath) {
+            return;
+        }
+
+        try {
+            /** @var AuditLogService $auditLogService */
+            $auditLogService = app(AuditLogService::class);
+            $user = null;
+            try {
+                $user = Auth::user();
+            } catch (Throwable) {
+                // Auth facade may not be available
+            }
+
+            $retryAfter = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+            $auditLogService->logActivity(
+                AuditLog::ACTION_ATTEMPTED,
+                'Authentication',
+                "Rate-limited request on [{$request->method()}] /{$request->path()} from IP: {$request->ip()} (retry after {$retryAfter}s)",
+                $user,
+                AuditLog::CATEGORY_AUTHENTICATION,
+            );
+        } catch (Throwable $ex) {
+            Log::warning('[Handler] Failed to audit throttle hit: ' . $ex->getMessage());
+        }
+    }
 
     /**
      * Write a structured log entry for the given exception and request.

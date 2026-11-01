@@ -620,6 +620,8 @@ Route::middleware(['auth', 'role:6'])->group(function () {
     Route::post('/record-dashboard/tag/{id}', [RecordStaffDashboardController::class, 'tag']);
     Route::post('/record-dashboard/untag/{id}', [RecordStaffDashboardController::class, 'untag']);
     Route::post('/record-dashboard/return-files/{user}', [RecordStaffDashboardController::class, 'returnApplication'])->name('record-return.files');
+    Route::post('/record-dashboard/start-review/{userId}', [RecordStaffDashboardController::class, 'startReview'])->name('record.start-review');
+    Route::post('/record-dashboard/cancel-review/{userId}', [RecordStaffDashboardController::class, 'cancelReview'])->name('record.cancel-review');
     Route::get('/record-programs', [StaffProgramController::class, 'index'])->name('record.programs');
 });
 
@@ -636,6 +638,8 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
     Route::post('/admin/records/tag/{id}', [RecordStaffDashboardController::class, 'tag'])->name('admin.records.tag');
     Route::post('/admin/records/untag/{id}', [RecordStaffDashboardController::class, 'untag'])->name('admin.records.untag');
     Route::post('/admin/records/return-files/{user}', [RecordStaffDashboardController::class, 'returnApplication'])->name('admin.records.return-files');
+    Route::post('/admin/records/start-review/{userId}', [RecordStaffDashboardController::class, 'startReview'])->name('admin.records.start-review');
+    Route::post('/admin/records/cancel-review/{userId}', [RecordStaffDashboardController::class, 'cancelReview'])->name('admin.records.cancel-review');
     Route::get('/admin/records/programs', [RecordStaffDashboardController::class, 'getPrograms'])->name('admin.records.programs-data');
     Route::get('/admin/records/applications', function () {
         return Inertia::render('Applications/Records', [
@@ -744,6 +748,7 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
 Route::middleware(['auth', EnsureSuperAdmin::class])->group(function () {
     Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/admin/audit-logs/check-new', [AuditLogController::class, 'checkNew'])->name('audit-logs.check-new');
+    Route::get('/admin/audit-logs/scroll', [AuditLogController::class, 'scroll'])->name('audit-logs.scroll');
     Route::post('/admin/audit-logs/analyze', [AuditLogController::class, 'analyze'])->name('audit-logs.analyze');
     Route::get('/admin/audit-logs/analytics-history', [AuditLogController::class, 'getHistory'])->name('audit-logs.history');
     Route::delete('/admin/audit-logs/analytics-history/{id}', [AuditLogController::class, 'deleteHistory'])->name('audit-logs.history.delete');
