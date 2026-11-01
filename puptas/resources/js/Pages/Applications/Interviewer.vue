@@ -41,6 +41,9 @@ const props = defineProps({
     }
 });
 
+const POLL_INTERVAL_MS = 30000;
+const autoRefreshTimer = ref(null);
+
 const currentPage = ref(1);
 const itemsPerPage = 10;
 const sortKey = ref("lastname");
@@ -264,10 +267,14 @@ onMounted(() => {
     fetchUsers();
     // fetchPrograms(); removed since assignedPrograms comes from props
     document.addEventListener('click', handleOutsideClick);
+    autoRefreshTimer.value = setInterval(() => fetchUsers(), POLL_INTERVAL_MS);
+    window.Echo?.private('applicant-queue.interviewer').listen('ApplicantQueueUpdated', () => fetchUsers());
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleOutsideClick);
+    clearInterval(autoRefreshTimer.value);
+    window.Echo?.leave('applicant-queue.interviewer');
 });
 
 const filteredUsers = computed(() => {
