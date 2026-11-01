@@ -30,7 +30,6 @@ import AuditLogAiModal from '@/Pages/Modal/AuditLogAiModal.vue'
 // ── Page props ────────────────────────────────────────────────────────────────
 const page       = usePage()
 const logs       = computed(() => page.props.logs?.data || [])
-const pagination = computed(() => page.props.logs || {})
 const users      = computed(() => page.props.users || [])
 const logTypes   = computed(() => page.props.logTypes || ['SYSTEM', 'AUDIT', 'SECURITY'])
 const initialFilters = computed(() => page.props.filters || {})
@@ -83,60 +82,105 @@ const hasActiveFilters = computed(() =>
 
 // ── Client-side action filter (current page only) ─────────────────────────────
 const filteredLogs = computed(() => {
-    if (!filterAction.value) return logs.value
-    return logs.value.filter(l => l.action_type === filterAction.value)
+    if (!filterAction.value) return allLogs.value
+    return allLogs.value.filter(l => l.action_type === filterAction.value)
 })
 
 const actionTypes = computed(() => {
     const s = new Set()
-    logs.value.forEach(l => { if (l.action_type) s.add(l.action_type) })
+    allLogs.value.forEach(l => { if (l.action_type) s.add(l.action_type) })
     return Array.from(s).sort()
 })
 
-// ── Auto-polling (5 s) ────────────────────────────────────────────────────────
+// ── Infinite scroll + auto-polling ───────────────────────────────────────────
+// allLogs holds the initial Inertia batch plus any cursor-fetched batches.
+// We never replace — only append (scroll) or reset (filter change).
+const allLogs       = ref([])
+const nextCursor    = ref(null)
+const hasMore       = ref(true)
+const isFetching    = ref(false)
+const sentinelEl    = ref(null)   // bottom-of-table sentinel div
+let   scrollObserver = null
+
+const seedFromProps = () => {
+    const rows = logs.value
+    allLogs.value    = [...rows]
+    nextCursor.value = rows.length ? rows[rows.length - 1].id : null
+    hasMore.value    = rows.length >= 50
+}
+
+const fetchNextBatch = async () => {
+    if (isFetching.value || !hasMore.value) return
+    isFetching.value = true
+    try {
+        const params = new URLSearchParams(buildServerParams())
+        if (nextCursor.value) params.set('cursor', String(nextCursor.value))
+        params.set('per_page', '50')
+        const res  = await fetch(`/admin/audit-logs/scroll?${params}`, {
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        })
+        if (!res.ok) throw new Error('scroll fetch failed')
+        const json = await res.json()
+        allLogs.value.push(...json.data)
+        hasMore.value    = json.has_more
+        nextCursor.value = json.next_cursor ?? null
+    } catch (e) {
+        console.error('[Logs] scroll fetch error:', e)
+    } finally {
+        isFetching.value = false
+    }
+}
+
+const connectObserver = () => {
+    if (scrollObserver) scrollObserver.disconnect()
+    if (!sentinelEl.value) return
+    scrollObserver = new IntersectionObserver(
+        ([entry]) => { if (entry.isIntersecting) fetchNextBatch() },
+        { threshold: 0.1 }
+    )
+    scrollObserver.observe(sentinelEl.value)
+}
+
+// ── Auto-polling for new logs at the top (5 s) ───────────────────────────────
 const pollIntervalId  = ref(null)
-const lastKnownId     = ref(0)
 const newLogIds       = ref(new Set())
 const isReloading     = ref(false)
 const POLL_INTERVAL   = 5000
 
-const initLastKnownId = () => {
-    const ids = logs.value.map(l => l.id)
-    lastKnownId.value = ids.length ? Math.max(...ids) : 0
-}
-
 const pollForNewLogs = () => {
     if (isReloading.value) return
-    const prev = lastKnownId.value
     isReloading.value = true
+    const topId = allLogs.value.length ? allLogs.value[0].id : 0
     router.reload({
         only: ['logs'],
         data: buildServerParams(),
         preserveState: true, preserveScroll: true, replace: true,
         onSuccess: () => {
-            const incoming = logs.value.filter(l => l.id > prev).map(l => l.id)
-            incoming.forEach(id => newLogIds.value.add(id))
-            initLastKnownId()
-            if (incoming.length) setTimeout(() => newLogIds.value.clear(), 5000)
+            const fresh = logs.value.filter(l => l.id > topId)
+            if (fresh.length) {
+                allLogs.value.unshift(...fresh)
+                fresh.forEach(l => newLogIds.value.add(l.id))
+                setTimeout(() => newLogIds.value.clear(), 5000)
+            }
         },
         onFinish: () => { isReloading.value = false },
     })
 }
 
 onMounted(() => {
-    initLastKnownId()
+    seedFromProps()
     pollIntervalId.value = setInterval(pollForNewLogs, POLL_INTERVAL)
 })
-onUnmounted(() => { if (pollIntervalId.value) clearInterval(pollIntervalId.value) })
-watch(logs, initLastKnownId, { deep: false })
+onUnmounted(() => {
+    if (pollIntervalId.value) clearInterval(pollIntervalId.value)
+    if (scrollObserver) scrollObserver.disconnect()
+})
+// Re-seed when Inertia reloads (filter change resets the list)
+watch(logs, () => { seedFromProps() }, { deep: false })
+// Attach observer once the sentinel ref is populated after render
+watch(sentinelEl, (el) => { if (el) connectObserver() })
 
 const isNewLog = (id) => newLogIds.value.has(id)
-
-// ── Pagination ────────────────────────────────────────────────────────────────
-const getPageUrl = (pageNum) => {
-    const p = new URLSearchParams({ page: String(pageNum), ...buildServerParams() })
-    return (pagination.value.path || '') + '?' + p.toString()
-}
 
 // ── Formatters ────────────────────────────────────────────────────────────────
 const formatDate = (d) => {
@@ -248,8 +292,10 @@ const metricValueClass = (accent) => {
             <span class="text-lg font-semibold text-gray-800 dark:text-gray-100">System Logs</span>
         </template>
 
-        <PageContainer>
-        <div class="dash-shell-scroll space-y-6 pb-8">
+        <PageContainer :vertical-padding="false">
+        <!-- Full-viewport flex column: header/cards/filters are fixed height,
+             the table card stretches to fill whatever space remains. -->
+        <div class="flex flex-col gap-6 py-6" style="height: calc(100vh - 8rem);">
 
             <!-- ── Page header ──────────────────────────────────────── -->
             <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
@@ -416,13 +462,14 @@ const metricValueClass = (accent) => {
             </div>
 
             <!-- ── Log table ─────────────────────────────────────────── -->
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card overflow-hidden">
+            <!-- flex-1 min-h-0: this card grows to fill all remaining vertical space -->
+            <div class="flex flex-col flex-1 min-h-0 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card overflow-hidden">
 
-                <!-- Table header -->
-                <div class="overflow-x-auto">
+                <!-- Scrollable table — fills the card, sticky header stays visible -->
+                <div class="flex-1 min-h-0 overflow-x-auto overflow-y-auto">
                     <table class="w-full text-sm" aria-label="Audit log events">
-                        <thead>
-                            <tr class="border-b border-gray-100 dark:border-gray-800 bg-gray-50/70 dark:bg-gray-800/40">
+                        <thead class="sticky top-0 z-10">
+                            <tr class="border-b border-gray-100 dark:border-gray-800 bg-gray-50 dark:bg-gray-800">
                                 <th scope="col" class="text-left px-4 py-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide whitespace-nowrap">Timestamp</th>
                                 <th scope="col" class="text-left px-3 py-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">User</th>
                                 <th scope="col" class="text-left px-3 py-3 text-[11px] font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide hidden sm:table-cell">Role</th>
@@ -526,69 +573,31 @@ const metricValueClass = (accent) => {
 
                         </tbody>
                     </table>
+
+                    <!-- Infinite-scroll sentinel: IntersectionObserver watches this.
+                         When it becomes visible the next batch is fetched automatically. -->
+                    <div ref="sentinelEl" class="h-1 w-full" aria-hidden="true"></div>
                 </div>
 
-                <!-- Pagination -->
-                <div
-                    v-if="pagination.last_page > 1"
-                    class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-3"
-                >
-                    <p class="text-xs text-gray-500 dark:text-gray-400 shrink-0">
-                        <template v-if="pagination.total">
-                            Showing {{ pagination.from || 0 }}–{{ pagination.to || 0 }} of {{ pagination.total.toLocaleString() }} events
-                        </template>
-                        <template v-else>No results</template>
-                    </p>
-                    <div class="flex items-center gap-2">
-                        <!-- Previous -->
-                        <button
-                            :disabled="pagination.current_page === 1"
-                            @click.prevent="router.visit(getPageUrl(pagination.current_page - 1))"
-                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                            aria-label="Previous page"
-                        >
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
-                            Prev
-                        </button>
-
-                        <!-- Page input -->
-                        <div class="flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-400">
-                            <span>Page</span>
-                            <input
-                                type="number"
-                                :value="pagination.current_page"
-                                min="1"
-                                :max="pagination.last_page || 1"
-                                @change="router.visit(getPageUrl(Math.max(1, Math.min(+$event.target.value, pagination.last_page || 1))))"
-                                class="w-14 px-2 py-1 text-center text-xs rounded-lg border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-white focus:ring-1 focus:ring-maroon-light focus:border-maroon-light"
-                                :aria-label="`Current page, ${pagination.current_page} of ${pagination.last_page}`"
-                            />
-                            <span>of <strong>{{ pagination.last_page || 1 }}</strong></span>
-                        </div>
-
-                        <!-- Next -->
-                        <button
-                            :disabled="pagination.current_page === pagination.last_page"
-                            @click.prevent="router.visit(getPageUrl(pagination.current_page + 1))"
-                            class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                            aria-label="Next page"
-                        >
-                            Next
-                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
-                        </button>
-                    </div>
+                <!-- Loading spinner — visible while fetching the next batch -->
+                <div v-if="isFetching" class="px-4 py-4 flex items-center justify-center gap-2 border-t border-gray-100 dark:border-gray-800">
+                    <svg class="w-4 h-4 animate-spin text-maroon-light" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"/>
+                    </svg>
+                    <span class="text-xs text-gray-400 dark:text-gray-500">Loading more logs…</span>
                 </div>
 
-                <!-- Single-page count line (no nav needed) -->
+                <!-- End of list — shown once all rows are loaded -->
                 <div
-                    v-else-if="pagination.total"
-                    class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 text-xs text-gray-500 dark:text-gray-400"
+                    v-else-if="!hasMore && allLogs.length > 0"
+                    class="px-4 py-3 border-t border-gray-100 dark:border-gray-800 text-center text-xs text-gray-400 dark:text-gray-500"
                 >
-                    {{ filteredLogs.length }} event{{ filteredLogs.length !== 1 ? 's' : '' }} on this page
+                    All {{ allLogs.length.toLocaleString() }} events loaded
                 </div>
             </div>
 
-        </div><!-- /dash-shell-scroll -->
+        </div><!-- /full-viewport flex column -->
         </PageContainer>
 
         <!-- ── Details modal ─────────────────────────────────────────── -->

@@ -89,4 +89,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Check IDP Health every minute for the emergency fallback
         $schedule->command('idp:check-health')->everyMinute();
+
+        // Detect suspicious activity patterns every 15 minutes
+        // Rules: brute-force IPs, bulk deletes, off-hours access, PII unmask spikes
+        $schedule->command('audit:detect-suspicious')->everyFifteenMinutes();
     })->create();
