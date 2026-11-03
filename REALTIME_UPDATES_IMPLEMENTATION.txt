@@ -1,0 +1,495 @@
+REAL-TIME UPDATES — PUPTAS IMPLEMENTATION DOCUMENTATION
+========================================================
+
+
+OVERVIEW
+--------
+PUPTAS staff dashboards previously refreshed applicant queues and program slot
+counts on fixed HTTP polling intervals. This document describes the implementation
+of a push-based real-time layer using Laravel Reverb (self-hosted WebSocket server)
+and Laravel Echo (browser-side subscriber).
+
+The implementation is purely additive: existing polling loops remain active as a
+silent fallback. If the WebSocket connection is unavailable for any reason,
+dashboards continue functioning exactly as before.
+
+
+TECHNOLOGY STACK
+----------------
+Component               Technology          Version
+---------               ----------          -------
+WebSocket server        Laravel Reverb      ^1.0
+Browser subscriber      Laravel Echo        ^1.15.3
+WebSocket transport     Pusher-JS           ^8.4.0
+Message queue           Redis               7
+Application server      Laravel             11
+
+
+ARCHITECTURE
+------------
+How it fits into the existing stack:
+
+  Browser (Vue + Inertia)
+    └── window.Echo (echo.js)
+          ├── WSS → Reverb container :8081  (live pushes)
+          └── POST /broadcasting/auth       (private channel auth)
+
+  Laravel App :8080
+    ├── ApplicationProcessObserver  → fires ApplicantQueueUpdated (queued)
+    ├── InterviewerDashboardController::accept() → fires ProgramSlotsUpdated (sync)
+    └── HandleInertiaRequests::share() → injects Reverb config into every page
+
+  Redis (Queue)
+    └── Queue Worker → dequeues ApplicantQueueUpdated → pushes to Reverb
+
+  Reverb :8081
+    ├── private channel: applicant-queue.{stage}
+    └── private channel: program-slots
+
+
+TWO BROADCAST EVENTS
+--------------------
+
+ApplicantQueueUpdated
+  Fired whenever any ApplicationProcess row is created or updated (via the
+  ApplicationProcessObserver). Queued via Redis so the originating HTTP response
+  is never delayed. Tells the relevant dashboard to re-fetch its applicant list.
+
+ProgramSlotsUpdated
+  Fired synchronously (ShouldBroadcastNow) by
+  InterviewerDashboardController::accept() immediately after a slot decrement is
+  committed. Tells the Programs page to update the slot count in-place with no
+  network round-trip.
+
+
+EVENT CONTRACTS
+---------------
+
+App\Events\ApplicantQueueUpdated
+  Implements: ShouldBroadcast (queued via Redis)
+  File: app/Events/ApplicantQueueUpdated.php
+
+  Constructor:
+    string $stage            // e.g. 'document_evaluator'
+    string $pipeline_status  // e.g. 'for_evaluation'
+    int    $application_id   // positive integer
+
+  broadcastOn()
+    Returns: PrivateChannel("applicant-queue.{$stage}")
+
+  broadcastWith()
+    Returns exactly:
+      [
+        'stage'           => $this->stage,
+        'pipeline_status' => $this->pipeline_status,
+        'application_id'  => $this->application_id,
+      ]
+
+
+App\Events\ProgramSlotsUpdated
+  Implements: ShouldBroadcastNow (synchronous, bypasses queue)
+  File: app/Events/ProgramSlotsUpdated.php
+
+  Constructor:
+    int $program_id  // positive integer
+    int $slots       // >= 0
+
+  broadcastOn()
+    Returns: PrivateChannel('program-slots')
+
+  broadcastWith()
+    Returns exactly:
+      [
+        'program_id' => $this->program_id,
+        'slots'      => $this->slots,
+      ]
+
+
+PRIVATE CHANNEL AUTHORIZATION
+------------------------------
+File: routes/channels.php
+
+The auth endpoint is registered at POST /broadcasting/auth with 'web' + 'auth'
+middleware (session + CSRF protection).
+
+applicant-queue.{stage} — Role-to-stage mapping
+  role_id   Role                  Permitted stages
+  -------   ----                  ----------------
+  3         Document Evaluator    document_evaluator only
+  8         Grade Evaluator       grade_evaluator only
+  4         Interviewer           interviewer only
+  6         Records Staff         records only
+  2         Admin                 All four stages
+  7         SuperAdmin            All four stages
+  any other —                     Denied
+
+Any stage string outside the recognised set
+['document_evaluator', 'grade_evaluator', 'interviewer', 'records']
+is rejected regardless of role. Unauthenticated callers always receive false.
+
+program-slots — Staff access
+  Returns true for role_id in [2, 3, 4, 6, 7, 8].
+  All other role IDs and unauthenticated callers receive false.
+
+
+SERVER-SIDE IMPLEMENTATION
+--------------------------
+
+Observer — ApplicationProcessObserver
+  File: app/Observers/ApplicationProcessObserver.php
+
+  Fires ApplicantQueueUpdated on both created() and updated() model events.
+  Also clears the dashboard cache (existing behaviour, unchanged).
+
+  Key logic:
+
+    protected function fireApplicantQueueUpdated(ApplicationProcess $ap): void
+    {
+        try {
+            $application    = $ap->application;
+            $pipelineStatus = $application->pipeline_status ?? 'unknown';
+
+            event(new ApplicantQueueUpdated(
+                stage:           $ap->stage,
+                pipeline_status: $pipelineStatus,
+                application_id:  $ap->application_id,
+            ));
+        } catch (\Throwable $e) {
+            Log::error('[Broadcast] ApplicantQueueUpdated failed', [
+                'application_process_id' => $ap->id,
+                'stage'                  => $ap->stage,
+                'error'                  => $e->getMessage(),
+            ]);
+            // Never rethrows — broadcast failure must not affect the DB write
+        }
+    }
+
+  Design choice: the event() call is wrapped in try/catch and errors are only
+  logged. A Reverb outage or queue failure cannot cause any dashboard action
+  (pass, reject, flag, accept) to return an error to the user.
+
+
+Controller — InterviewerDashboardController::accept()
+  File: app/Http/Controllers/InterviewerDashboardController.php
+
+  After the DB transaction commits (slot decremented, process closed),
+  ProgramSlotsUpdated is fired synchronously:
+
+    try {
+        event(new ProgramSlotsUpdated($programId, $program->slots));
+    } catch (\Throwable $e) {
+        Log::error('ProgramSlotsUpdated broadcast failed', [
+            'program_id' => $programId,
+            'error'      => $e->getMessage(),
+        ]);
+        // Does not rethrow — the enrollment itself succeeded
+    }
+
+  The $program->slots value used is the post-decrement value committed inside
+  the transaction, not a pre-transaction snapshot.
+
+
+Inertia Shared Props — HandleInertiaRequests
+  File: app/Http/Middleware/HandleInertiaRequests.php
+
+  Four public connection values are injected into every Inertia page response:
+
+    'reverb' => [
+        'key'    => config('broadcasting.connections.reverb.key'),
+        'host'   => config('broadcasting.connections.reverb.options.host'),
+        'port'   => config('broadcasting.connections.reverb.options.port'),
+        'scheme' => config('broadcasting.connections.reverb.options.scheme'),
+    ],
+
+  Security note: Only the four public connection parameters are shared.
+  REVERB_APP_SECRET is never included and never appears in any JavaScript
+  bundle or page source.
+
+
+FRONTEND IMPLEMENTATION
+-----------------------
+
+Echo Initialisation — resources/js/echo.js
+  Imported by bootstrap.js. Reads the Reverb config from the Inertia initial
+  page data (#app[data-page]) at module load time, then constructs window.Echo:
+
+    import Echo from 'laravel-echo';
+    import Pusher from 'pusher-js';
+
+    window.Pusher = Pusher;
+
+    try {
+        const pageData = document.getElementById('app')?.dataset.page;
+        if (pageData) {
+            const initialPage = JSON.parse(pageData);
+            window.__REVERB__ = initialPage?.props?.reverb ?? null;
+        }
+    } catch (e) {
+        console.error('[Echo] Failed to read Reverb config:', e);
+    }
+
+    if (window.__REVERB__) {
+        const cfg = window.__REVERB__;
+        try {
+            window.Echo = new Echo({
+                broadcaster:       'reverb',
+                key:               cfg.key,
+                wsHost:            cfg.host,
+                wsPort:            cfg.port,
+                wssPort:           cfg.port,
+                forceTLS:          cfg.scheme === 'https',
+                enabledTransports: ['ws', 'wss'],
+            });
+        } catch (e) {
+            console.error('[Echo] Failed to initialise Laravel Echo:', e);
+            // window.Echo stays undefined — polling continues as fallback
+        }
+    }
+
+    window.addEventListener('beforeunload', () => window.Echo?.disconnect());
+
+  If window.__REVERB__ is null or the constructor throws, window.Echo remains
+  undefined. Every page-level subscription guards with if (window.Echo), so
+  polling continues silently.
+
+
+Per-Page Subscriptions
+  All subscriptions follow the same mount/unmount pattern. The existing
+  setInterval polling is preserved unchanged alongside the Echo subscription.
+
+  Applications/Evaluator.vue — Document and Grade Evaluator
+
+    onMounted(() => {
+        autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+
+        if (window.Echo && page.props.auth?.user) {
+            const stage = page.props.stage
+                || (page.props.auth.user.role_id === 3
+                    ? 'document_evaluator'
+                    : 'grade_evaluator');
+            window.Echo.private(`applicant-queue.${stage}`)
+                .listen('ApplicantQueueUpdated', () => fetchUsers());
+        }
+    });
+
+    onBeforeUnmount(() => {
+        clearInterval(autoRefreshTimer.value);
+        if (window.Echo && page.props.auth?.user) {
+            const stage = page.props.stage
+                || (page.props.auth.user.role_id === 3
+                    ? 'document_evaluator'
+                    : 'grade_evaluator');
+            window.Echo?.leave(`applicant-queue.${stage}`);
+        }
+    });
+
+    The stage is derived from the Inertia 'stage' prop or falls back to role
+    ID detection so Admin/SuperAdmin subscribe to the correct channel.
+
+  Applications/Interviewer.vue
+
+    onMounted(() => {
+        autoRefreshTimer.value = setInterval(() => fetchUsers(), POLL_INTERVAL_MS);
+        window.Echo?.private('applicant-queue.interviewer')
+            .listen('ApplicantQueueUpdated', () => fetchUsers());
+    });
+
+    onBeforeUnmount(() => {
+        clearInterval(autoRefreshTimer.value);
+        window.Echo?.leave('applicant-queue.interviewer');
+    });
+
+  Applications/Records.vue
+
+    onMounted(() => {
+        autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+        window.Echo?.private('applicant-queue.records')
+            .listen('ApplicantQueueUpdated', () => fetchUsers());
+    });
+
+    onBeforeUnmount(() => {
+        clearInterval(autoRefreshTimer.value);
+        window.Echo?.leave('applicant-queue.records');
+    });
+
+  Dashboard/Records.vue
+    Calls both fetchUsers() and fetchStats() on push (same as polling):
+
+    window.Echo?.private('applicant-queue.records')
+        .listen('ApplicantQueueUpdated', async () => {
+            await Promise.all([fetchUsers(), fetchStats()]);
+        });
+
+  Programs/StaffPrograms.vue — In-place slot update (no fetch)
+
+    onMounted(() => {
+        pollInterval = setInterval(() => fetchPrograms(true), 30000);
+
+        if (window.Echo && page.props.auth?.user) {
+            window.Echo.private('program-slots')
+                .listen('ProgramSlotsUpdated', (e) => {
+                    const prog = programs.value.find(p => p.id === e.program_id);
+                    if (prog) prog.slots = e.slots;
+                    // No fetchPrograms() call — update is in-place
+                });
+        }
+    });
+
+    onUnmounted(() => {
+        if (pollInterval) clearInterval(pollInterval);
+        window.Echo?.leave('program-slots');
+    });
+
+    This is the only page where the WebSocket handler mutates local state
+    directly instead of triggering a network fetch. When a slot decrement is
+    broadcast, only the matching program's slots property changes; all other
+    programs are untouched. If the program_id is not found, nothing happens.
+
+
+DOCKER CONFIGURATION
+--------------------
+The Reverb WebSocket server runs as a separate container.
+File: docker-compose.yml
+
+  reverb:
+    build:
+      context: ./puptas
+      dockerfile: Dockerfile        # reuses the same PHP image as the app
+    container_name: puptas_reverb
+    command: php artisan reverb:start --host=0.0.0.0 --port=8081
+    ports:
+      - "8081:8081"
+    environment:
+      REVERB_APP_ID:     ${REVERB_APP_ID}
+      REVERB_APP_KEY:    ${REVERB_APP_KEY}
+      REVERB_APP_SECRET: ${REVERB_APP_SECRET}
+      REVERB_HOST:       0.0.0.0
+      REVERB_PORT:       8081
+      # ... DB + Redis connection vars (same as app service)
+    depends_on:
+      mysql: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "8081"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+The depends_on health conditions ensure Reverb only starts after MySQL and Redis
+are available. The same app_storage volume is mounted so Reverb can read the
+application configuration.
+
+
+ENVIRONMENT VARIABLES
+---------------------
+Add these to .env (copy from .env.example):
+
+  BROADCAST_CONNECTION=reverb
+
+  REVERB_APP_ID=your-app-id
+  REVERB_APP_KEY=your-app-key
+  REVERB_APP_SECRET=your-app-secret   # server-only, never sent to browser
+  REVERB_HOST=0.0.0.0
+  REVERB_PORT=8081
+
+For production with TLS, set REVERB_PORT to 443 and update REVERB_HOST to the
+public domain. The forceTLS flag in echo.js is derived automatically from the
+'scheme' prop ('https' → true).
+
+
+ERROR HANDLING SUMMARY
+----------------------
+Failure scenario                          Behaviour                            User impact
+----------------                          ---------                            -----------
+Reverb unreachable on startup             window.Echo stays undefined;         None — polling
+                                          all window.Echo?. chains no-op       continues
+
+Reverb drops mid-session                  Pusher-JS reconnects with            Brief push gap;
+                                          exponential back-off automatically   polling covers it
+
+Channel auth returns 403                  Echo silently fails to subscribe     None — polling
+(wrong role or stage)                                                          continues
+
+ApplicantQueueUpdated dispatch throws     Caught in observer try/catch;        Queue action
+(queue full, Redis down)                  logged at Log::error                 succeeds; push
+                                                                               delayed until
+                                                                               Redis recovers
+
+ProgramSlotsUpdated dispatch throws       Caught in controller try/catch;      Accept succeeds;
+(Reverb unreachable)                      logged at Log::error                 slot visible on
+                                                                               next poll
+
+No error modals, toast notifications, or UI disabling occur due to WebSocket
+failures.
+
+
+TESTING
+-------
+
+PHP Property-Based Tests
+
+  tests/Feature/Broadcasting/ChannelAuthPropertyTest.php
+    Verifies Properties 1 & 2: every role/stage combination returns the expected
+    boolean from the channels.php auth closures. Covers 100+ iterations across
+    all role IDs and stage strings including edge cases ('', 'medical', 'admin',
+    role 99).
+
+  tests/Feature/Broadcasting/EventPayloadPropertyTest.php
+    Verifies Properties 3 & 4: for 12+ constructor input combinations,
+    broadcastWith() returns exactly the constructor values (no fields dropped,
+    renamed, or added), and broadcastOn() returns a PrivateChannel with the
+    exact expected name. Boundary values (application_id = 1, application_id =
+    2147483647, slots = 0) are spot-checked explicitly.
+
+  Run the broadcasting tests:
+    php artisan test tests/Feature/Broadcasting/ --no-coverage
+
+
+FILES CHANGED / CREATED
+-----------------------
+
+New files:
+  app/Events/ApplicantQueueUpdated.php       Queued broadcast event for process changes
+  app/Events/ProgramSlotsUpdated.php         Synchronous broadcast event for slot decrements
+  routes/channels.php                        Private channel auth definitions
+  resources/js/echo.js                       Echo singleton initialisation
+
+Modified files:
+  app/Observers/ApplicationProcessObserver.php
+    Added fireApplicantQueueUpdated() call in created() and updated()
+
+  app/Http/Controllers/InterviewerDashboardController.php
+    Added ProgramSlotsUpdated dispatch after accept transaction
+
+  app/Http/Middleware/HandleInertiaRequests.php
+    Added 'reverb' key to share()
+
+  resources/js/bootstrap.js
+    Added import './echo'
+
+  resources/js/Pages/Applications/Evaluator.vue
+    Echo subscription on mount/unmount
+
+  resources/js/Pages/Applications/Interviewer.vue
+    Echo subscription + 30s polling fallback added (page had no polling before)
+
+  resources/js/Pages/Applications/Records.vue
+    Echo subscription on mount/unmount
+
+  resources/js/Pages/Dashboard/Records.vue
+    Echo subscription with dual fetchUsers + fetchStats callback
+
+  resources/js/Pages/Programs/StaffPrograms.vue
+    Echo subscription with in-place slot mutation
+
+  docker-compose.yml
+    Added reverb service
+
+  composer.json
+    Added laravel/reverb ^1.0
+
+  package.json
+    Added laravel-echo ^1.15.3 and pusher-js ^8.4.0
+
+  puptas/.env.example
+    Added BROADCAST_CONNECTION and five REVERB_* placeholder variables

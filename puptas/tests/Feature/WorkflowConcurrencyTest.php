@@ -50,7 +50,7 @@ function wc_applicantAtInterviewerStage(): array
 
     ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'document_evaluator', 'status' => 'completed', 'action' => 'passed']);
     ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'grade_evaluator',    'status' => 'completed', 'action' => 'passed']);
-    ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'interviewer',        'status' => 'in_progress']);
+    ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'interviewer',        'status' => 'in_progress', 'started_at' => now()]);
 
     Grade::create(['user_id' => (string) $applicant->id, 'mathematics' => 90, 'science' => 90, 'english' => 90]);
 
@@ -68,7 +68,7 @@ function wc_applicantAtEvaluatorStage(string $stage = 'document_evaluator'): arr
         'status'     => 'submitted',
     ]);
 
-    ApplicationProcess::create(['application_id' => $app->id, 'stage' => $stage, 'status' => 'in_progress']);
+    ApplicationProcess::create(['application_id' => $app->id, 'stage' => $stage, 'status' => 'in_progress', 'started_at' => now()]);
 
     return ['applicant' => $applicant, 'application' => $app, 'program' => $program];
 }
@@ -86,6 +86,7 @@ function wc_applicantForTag(): array
     ]);
 
     ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'medical', 'status' => 'completed']);
+    ApplicationProcess::create(['application_id' => $app->id, 'stage' => 'records', 'status' => 'in_progress', 'started_at' => now()]);
 
     UserFile::create(['user_id' => (string) $applicant->id, 'type' => 'cor_front', 'file_path' => 'cor/front.jpg']);
     UserFile::create(['user_id' => (string) $applicant->id, 'type' => 'cor_back',  'file_path' => 'cor/back.jpg']);

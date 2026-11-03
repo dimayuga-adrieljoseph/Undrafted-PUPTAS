@@ -250,6 +250,12 @@ class InterviewerDashboardController extends Controller
             ], 409);
         }
 
+        if (!$interviewerInProgress->started_at) {
+            return response()->json([
+                'message' => 'You must start the interview before accepting an application.',
+            ], 403);
+        }
+
         $grades = Grade::where('user_id', (string) $userId)->first();
 
         if (!$grades) {
@@ -416,6 +422,12 @@ class InterviewerDashboardController extends Controller
             return response()->json([
                 'message' => 'This action has already been completed or is not available.',
             ], 409);
+        }
+
+        if (!$interviewerInProgress->started_at) {
+            return response()->json([
+                'message' => 'You must start the interview before rejecting an application.',
+            ], 403);
         }
 
         try {
