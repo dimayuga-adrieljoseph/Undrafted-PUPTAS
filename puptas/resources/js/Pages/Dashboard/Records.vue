@@ -21,6 +21,7 @@ import { Head } from '@inertiajs/vue3'
 import RecordStaffLayout from '@/Layouts/RecordStaffLayout.vue'
 import ImageViewer from '@/Components/ImageViewer.vue'
 import EnrollmentReasonModal from '@/Components/EnrollmentReasonModal.vue'
+import ChangesConfirmationModal from '@/Components/ChangesConfirmationModal.vue'
 import UserDetailsModal from '@/Pages/Applications/UserDetailsModal.vue'
 import { useMaskingState } from '@/Composables/useMaskingState'
 
@@ -141,6 +142,86 @@ const selectUser = async (user) => {
 }
 
 const closeUserCard = () => { selectedUser.value = null; selectedUserFiles.value = {} }
+
+// ── Start Review (records stage) ──────────────────────────────────────────────
+const isStartingReview   = ref(false)
+const isCancellingReview = ref(false)
+const showCancelReviewModal = ref(false)
+
+const hasStartedReview = computed(() => {
+    if (!selectedUser.value?.application?.processes) return false
+    const p = selectedUser.value.application.processes.find(x => x.stage === 'records')
+    return p && !!p.started_at
+})
+
+const reviewStartTime = computed(() => {
+    const p = selectedUser.value?.application?.processes?.find(x => x.stage === 'records')
+    return p?.started_at || null
+})
+
+const isEnrollmentCompleted = computed(() => {
+    return selectedUser.value?.application?.enrollment_status === 'officially_enrolled'
+})
+
+const startReview = async () => {
+    if (!selectedUser.value?.id) return
+    isStartingReview.value = true
+    try {
+        const res = await axios.post(`${props.baseUrl}/start-review/${selectedUser.value.id}`)
+        const processes = selectedUser.value.application.processes || []
+        const idx = processes.findIndex(p => p.stage === 'records')
+        if (idx !== -1) {
+            selectedUser.value = {
+                ...selectedUser.value,
+                application: {
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: res.data.started_at } : p),
+                },
+            }
+        } else {
+            // Process row was just created on the backend — re-fetch to get the new row
+            await selectUser(selectedUser.value)
+        }
+        showSnackbar('Review started.', 'success')
+    } catch (e) {
+        if (e.response?.status === 409) {
+            // Already started — sync UI
+            await selectUser(selectedUser.value)
+            showSnackbar(e.response?.data?.message || 'Review already started.', 'info')
+        } else {
+            showSnackbar(e.response?.data?.message || 'Failed to start review.', 'error')
+        }
+    } finally {
+        isStartingReview.value = false
+    }
+}
+
+const cancelReview = () => { showCancelReviewModal.value = true }
+
+const confirmCancelReview = async () => {
+    if (!selectedUser.value?.id) return
+    isCancellingReview.value = true
+    try {
+        await axios.post(`${props.baseUrl}/cancel-review/${selectedUser.value.id}`)
+        const processes = selectedUser.value.application.processes || []
+        const idx = processes.findIndex(p => p.stage === 'records')
+        if (idx !== -1) {
+            selectedUser.value = {
+                ...selectedUser.value,
+                application: {
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: null, reviewed_by: null } : p),
+                },
+            }
+        }
+        showSnackbar('Review cancelled.', 'info')
+        showCancelReviewModal.value = false
+    } catch (e) {
+        showSnackbar(e.response?.data?.message || 'Failed to cancel review.', 'error')
+    } finally {
+        isCancellingReview.value = false
+    }
+}
 
 // ── Image viewer ──────────────────────────────────────────────────────────────
 const previewImage    = ref('')
@@ -562,9 +643,36 @@ const totalApplicationsCount = computed(() =>
                         </span>
                     </div>
 
-                    <!-- Tag as enrolled -->
+                    <!-- Start Review / review status -->
+                    <div v-if="!isEnrollmentCompleted">
+                        <div v-if="!hasStartedReview">
+                            <button
+                                @click="startReview"
+                                :disabled="isStartingReview"
+                                class="w-full px-4 py-2.5 bg-[#9E122C] hover:bg-[#800918] text-white rounded-lg transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <svg v-if="isStartingReview" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                {{ isStartingReview ? 'Starting…' : 'Start Review' }}
+                            </button>
+                        </div>
+                        <div v-else class="flex items-center gap-2 px-3 py-2 bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-700/40 rounded-lg text-xs text-sky-700 dark:text-sky-300 justify-between">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Review started {{ new Date(reviewStartTime).toLocaleTimeString() }}
+                            </div>
+                            <button @click="cancelReview" :disabled="isCancellingReview" class="text-xs font-semibold hover:underline text-red-600 dark:text-red-400 disabled:opacity-50">
+                                {{ isCancellingReview ? 'Cancelling…' : 'Cancel' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tag as enrolled — only after Start Review -->
                     <button
-                        v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled'"
+                        v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled' && hasStartedReview"
                         @click="openTagModal"
                         class="w-full px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2"
                     >
@@ -587,6 +695,20 @@ const totalApplicationsCount = computed(() =>
 
         <!-- ── ImageViewer ───────────────────────────────────────────── -->
         <ImageViewer :show="showImageModal" :src="previewImage" :alt="previewAlt" @close="closeImageModal"/>
+
+        <!-- ── Cancel review confirm ─────────────────────────────────── -->
+        <ChangesConfirmationModal
+            :show="showCancelReviewModal"
+            title="Cancel Review?"
+            subtitle="This will clear the review start time. The applicant will remain in your queue."
+            confirm-text="Yes, Cancel"
+            cancel-text="Keep Reviewing"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isCancellingReview"
+            @confirm="confirmCancelReview"
+            @cancel="showCancelReviewModal = false"
+        />
 
             <!-- ── EnrollmentReasonModal ─────────────────────────────────── -->
         <EnrollmentReasonModal
