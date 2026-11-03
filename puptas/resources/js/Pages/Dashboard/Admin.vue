@@ -457,7 +457,7 @@ const formatDate = (d) => {
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                 <!-- Trend chart (2/3) -->
-                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card">
+                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card flex flex-col">
                     <div class="px-5 pt-5 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-gray-900 dark:text-white">Application Trends</h2>
@@ -498,7 +498,7 @@ const formatDate = (d) => {
                             </div>
                         </div>
                     </div>
-                    <div class="px-5 pb-5" style="height: 280px;">
+                    <div class="px-5 pb-5 flex-1 min-h-0" style="min-height: 280px;">
                         <LineChart :chart-data="chartDataset" :options="chartOptions" class="w-full h-full"/>
                     </div>
                 </div>
