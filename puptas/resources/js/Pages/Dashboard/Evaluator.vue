@@ -777,7 +777,7 @@ const chartOptions = {
 
                     <!-- Evaluation in progress -->
                     <template v-if="!isEvaluationCompleted">
-                        <div v-if="!isEvaluating" class="flex gap-2">
+                        <div v-if="hasStartedReview && !isEvaluating" class="flex gap-2">
                             <button
                                 @click="showPassModal = true"
                                 class="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-xs min-h-[36px]"

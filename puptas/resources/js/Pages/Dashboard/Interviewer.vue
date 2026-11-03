@@ -723,8 +723,8 @@ const chartOptions = {
                         ></textarea>
                     </div>
 
-                    <!-- Accept / Reject -->
-                    <div class="flex gap-2">
+                    <!-- Accept / Reject — only available after interview is started -->
+                    <div v-if="interviewStartTime" class="flex gap-2">
                         <button
                             @click="promptAccept"
                             :disabled="isSubmitting"

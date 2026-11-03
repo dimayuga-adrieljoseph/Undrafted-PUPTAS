@@ -81,6 +81,85 @@ class RecordStaffDashboardController extends Controller
     }
 
     /**
+     * Start a review session for a records-stage applicant.
+     * Sets started_at and reviewed_by so duration can be tracked.
+     */
+    public function startReview($userId)
+    {
+        $this->ensureRole($this->getRoleId());
+
+        $application = Application::where('user_id', (string) $userId)->firstOrFail();
+
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        // Auto-create the records process row if medical is done and none exists yet
+        if (!$recordsProcess) {
+            $medicalCompleted = $application->processes()
+                ->where('stage', 'medical')
+                ->where('status', 'completed')
+                ->exists();
+
+            if (!$medicalCompleted) {
+                return response()->json(['message' => 'Medical stage must be completed before starting records review.'], 403);
+            }
+
+            $recordsProcess = ApplicationProcess::create([
+                'application_id' => $application->id,
+                'stage'          => 'records',
+                'status'         => 'in_progress',
+                'performed_by'   => null,
+            ]);
+        }
+
+        if ($recordsProcess->started_at !== null) {
+            return response()->json(['message' => 'Review already started.', 'started_at' => $recordsProcess->started_at], 409);
+        }
+
+        $now = now();
+        $recordsProcess->update([
+            'started_at'  => $now,
+            'reviewed_by' => auth()->id(),
+        ]);
+
+        return response()->json(['started_at' => $now]);
+    }
+
+    /**
+     * Cancel a records review session (clear started_at / reviewed_by).
+     */
+    public function cancelReview($userId)
+    {
+        $this->ensureRole($this->getRoleId());
+
+        $application = Application::where('user_id', (string) $userId)->firstOrFail();
+
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        if (!$recordsProcess) {
+            return response()->json(['message' => 'No active records process found.'], 404);
+        }
+
+        if ($recordsProcess->reviewed_by === null) {
+            return response()->json(['message' => 'Review has not been started yet.'], 400);
+        }
+
+        $recordsProcess->update([
+            'started_at'  => null,
+            'reviewed_by' => null,
+        ]);
+
+        return response()->json(['message' => 'Review cancelled successfully.']);
+    }
+
+    /**
      * Display the Record Staff dashboard
      */
     public function index(Request $request)
@@ -256,7 +335,7 @@ class RecordStaffDashboardController extends Controller
                 },
                 'currentApplication.program:id,code,name,slots',
                 'currentApplication.processes' => function ($query) {
-                    $query->select('id', 'application_id', 'stage', 'status', 'action', 'reviewer_notes', 'created_at')
+                    $query->select('id', 'application_id', 'stage', 'status', 'action', 'reviewer_notes', 'started_at', 'reviewed_by', 'created_at')
                         ->orderBy('created_at', 'desc')
                         ->limit(10);
                 },
@@ -602,6 +681,27 @@ class RecordStaffDashboardController extends Controller
         if (!$medicalCompleted) {
             return response()->json([
                 'message' => 'Cannot tag as officially enrolled. Medical process not completed.'
+            ], 403);
+        }
+
+        // Short-circuit: if already officially enrolled, return 409 immediately
+        // (do this before the Start Review gate so idempotency is preserved)
+        if ($application->enrollment_status === 'officially_enrolled') {
+            return response()->json([
+                'message' => 'Application is already officially enrolled.',
+            ], 409);
+        }
+
+        // Enforce Start Review: records process must have started_at set
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        if (!$recordsProcess || !$recordsProcess->started_at) {
+            return response()->json([
+                'message' => 'You must start the review before tagging an applicant as enrolled.',
             ], 403);
         }
 

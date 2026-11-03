@@ -169,6 +169,12 @@ class EvaluatorDashboardController extends Controller
             ], 409);
         }
 
+        if (!$evaluatorProcess->started_at) {
+            return response()->json([
+                'message' => 'You must start the review before passing an application.',
+            ], 403);
+        }
+
         try {
             DB::transaction(function () use ($application, $evaluatorProcess, $userId, $request) {
                 // Re-fetch and lock the process row to guard against parallel requests
@@ -275,6 +281,12 @@ class EvaluatorDashboardController extends Controller
             ], 409);
         }
 
+        if (!$inProgress->started_at) {
+            return response()->json([
+                'message' => 'You must start the review before rejecting an application.',
+            ], 403);
+        }
+
         try {
             DB::transaction(function () use ($application, $inProgress, $request, $userId) {
                 // Re-fetch and lock the process row to guard against parallel requests
@@ -346,6 +358,12 @@ class EvaluatorDashboardController extends Controller
             return response()->json([
                 'message' => 'This action has already been completed or is not available.',
             ], 409);
+        }
+
+        if (!$inProgress->started_at) {
+            return response()->json([
+                'message' => 'You must start the review before flagging an application.',
+            ], 403);
         }
 
         try {
