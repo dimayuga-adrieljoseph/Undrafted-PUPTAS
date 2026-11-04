@@ -247,7 +247,7 @@ onUnmounted(() => {
     <meta name="theme-color" content="#800000" />
   </Head>
 
-  <div class="min-h-screen bg-white dark:bg-slate-950 text-[#151515] dark:text-gray-100 font-sans antialiased overflow-x-hidden">
+  <div class="min-h-screen dark:bg-slate-950 text-[#151515] dark:text-gray-100 font-sans antialiased overflow-x-hidden">
 
     <!-- ═══════════════════════════════════════════════════════════════
          NAVIGATION
@@ -358,7 +358,7 @@ onUnmounted(() => {
       >
         <div
           v-if="mobileMenuOpen"
-          class="md:hidden bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 shadow-lg"
+          class="md:hidden border-t border-gray-100 dark:border-gray-800 shadow-lg"
           role="navigation"
           aria-label="Mobile navigation"
         >
@@ -403,7 +403,7 @@ onUnmounted(() => {
       <div class="flex flex-col lg:flex-row min-h-screen pt-16">
 
         <!-- Left: Text panel -->
-        <div class="relative z-10 flex flex-col justify-center px-6 sm:px-10 lg:px-16 xl:px-24 pt-16 pb-16 lg:py-0 lg:w-[52%] bg-white dark:bg-slate-950">
+        <div class="relative z-10 flex flex-col justify-center px-6 sm:px-10 lg:px-16 xl:px-24 pt-16 pb-16 lg:py-0 lg:w-[52%] dark:bg-slate-950">
 
           <!-- Eyebrow -->
           <div class="hero-eyebrow flex items-center gap-3 mb-8">
@@ -557,7 +557,7 @@ onUnmounted(() => {
             :key="step.number"
             data-reveal
             :style="{ '--reveal-delay': `${i * 60}ms` }"
-            class="reveal-up bg-white dark:bg-gray-900 p-6 sm:p-8 flex flex-col gap-4 hover:bg-[#800000]/[0.02] dark:hover:bg-maroon-900/20 transition-colors duration-200 group cursor-default"
+            class="reveal-up p-6 sm:p-8 flex flex-col gap-4 hover:bg-[#800000]/[0.02] dark:hover:bg-maroon-900/20 transition-colors duration-200 group cursor-default"
           >
             <!-- Step number + phase -->
             <div class="flex items-start justify-between gap-2">
@@ -590,7 +590,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Inline CTA -->
-        <div data-reveal class="reveal-up mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded">
+        <div data-reveal class="reveal-up mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 border border-gray-200 dark:border-gray-800 rounded">
           <div>
             <p class="text-sm font-bold text-[#151515] dark:text-white mb-0.5">Ready to begin?</p>
             <p class="text-sm text-[#777] dark:text-gray-400">Log in to PUPTAS to start your application.</p>
@@ -632,7 +632,7 @@ onUnmounted(() => {
     <!-- ═══════════════════════════════════════════════════════════════
          PROGRAMS DIRECTORY
     ═══════════════════════════════════════════════════════════════ -->
-    <section id="programs" class="py-20 sm:py-28 bg-white dark:bg-slate-950" aria-label="Academic programs">
+    <section id="programs" class="py-20 sm:py-28 dark:bg-slate-950" aria-label="Academic programs">
       <div class="max-w-screen-xl mx-auto px-6 lg:px-10">
 
         <div class="flex flex-col lg:flex-row lg:gap-20">
@@ -697,7 +697,7 @@ onUnmounted(() => {
               :key="i"
               data-reveal
               :style="{ '--reveal-delay': `${i * 50}ms` }"
-              class="reveal-up bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded overflow-hidden"
+              class="reveal-up border border-gray-200 dark:border-gray-800 rounded overflow-hidden"
             >
               <button
                 type="button"
@@ -762,7 +762,7 @@ onUnmounted(() => {
           <div data-reveal class="reveal-up flex flex-col sm:flex-row gap-4">
             <button
               @click="goToLogin"
-              class="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded font-bold text-sm text-[#800000] bg-white hover:bg-[#FFFBEA] active:scale-95 transition-all duration-200 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#800000]"
+              class="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded font-bold text-sm text-[#800000] hover:bg-[#FFFBEA] active:scale-95 transition-all duration-200 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#800000]"
             >
               Log In to PUPTAS
               <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">

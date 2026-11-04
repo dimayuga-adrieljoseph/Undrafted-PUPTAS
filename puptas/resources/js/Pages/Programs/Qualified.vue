@@ -78,7 +78,7 @@ onUnmounted(() => {
 
     <!-- Disabled Feature Popup Modal -->
     <div v-if="showDisabledPopup" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-gray-900/50 backdrop-blur-sm">
-      <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-xl max-w-md w-full p-6 text-center transform transition-all">
+      <div class="rounded-2xl shadow-xl max-w-md w-full p-6 text-center transform transition-all">
         <div class="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
           <svg class="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L4.082 16.5c-.77.833.192 2.5 1.732 2.5z" />
@@ -101,7 +101,7 @@ onUnmounted(() => {
       <PageContainer :vertical-padding="false" class="space-y-6">
 
         <!-- Stats Bar -->
-        <div v-if="!loading && hasData" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+        <div v-if="!loading && hasData" class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
           <div class="flex items-center justify-between flex-wrap gap-4">
             <div class="flex items-center gap-6">
               <div class="flex items-center gap-2">
@@ -137,14 +137,14 @@ onUnmounted(() => {
         <!-- Loading State (Skeleton) -->
         <div v-if="loading" class="space-y-6">
           <!-- Skeleton stats -->
-          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 animate-pulse">
+          <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 animate-pulse">
             <div class="flex items-center gap-6">
               <div class="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded"></div>
               <div class="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded"></div>
             </div>
           </div>
           <!-- Skeleton cards -->
-          <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
+          <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-6">
             <div class="h-6 w-48 bg-gray-200 dark:bg-gray-700 rounded mb-4 animate-pulse"></div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div v-for="n in 4" :key="n" class="p-5 bg-gray-50 dark:bg-gray-700/30 border border-gray-200 dark:border-gray-700 rounded-xl animate-pulse">
@@ -180,7 +180,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Empty State -->
-        <div v-else-if="isEmpty" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
+        <div v-else-if="isEmpty" class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-16 text-center">
           <div class="w-20 h-20 mx-auto mb-5 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center">
             <svg class="w-10 h-10 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
@@ -195,7 +195,7 @@ onUnmounted(() => {
         <!-- Content -->
         <template v-else>
           <!-- Qualified Programs -->
-          <div v-if="qualifiedPrograms.length > 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div v-if="qualifiedPrograms.length > 0" class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="px-6 py-4 border-b border-green-200 dark:border-green-900/50 bg-green-50/50 dark:bg-green-900/10">
               <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-lg bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
@@ -214,7 +214,7 @@ onUnmounted(() => {
                 <div
                   v-for="program in qualifiedPrograms"
                   :key="program.id"
-                  class="group p-5 bg-white dark:bg-gray-800 rounded-xl border border-green-200 dark:border-green-800 hover:border-green-300 dark:hover:border-green-700 hover:shadow-md transition-all duration-200"
+                  class="group p-5 rounded-xl border border-green-200 dark:border-green-800 hover:border-green-300 dark:hover:border-green-700 hover:shadow-md transition-all duration-200"
                 >
                   <!-- Header -->
                   <div class="flex items-start justify-between mb-4">
@@ -277,7 +277,7 @@ onUnmounted(() => {
           </div>
 
           <!-- Disqualified Programs -->
-          <div v-if="disqualifiedPrograms.length > 0" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+          <div v-if="disqualifiedPrograms.length > 0" class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
             <div class="px-6 py-4 border-b border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-900/10">
               <div class="flex items-center gap-3">
                 <div class="w-9 h-9 rounded-lg bg-red-100 dark:bg-red-900/30 flex items-center justify-center">
@@ -296,7 +296,7 @@ onUnmounted(() => {
                 <div
                   v-for="program in disqualifiedPrograms"
                   :key="program.id"
-                  class="group p-5 bg-white dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800/60 hover:border-red-300 dark:hover:border-red-700 hover:shadow-md transition-all duration-200 opacity-90 hover:opacity-100"
+                  class="group p-5 rounded-xl border border-red-200 dark:border-red-800/60 hover:border-red-300 dark:hover:border-red-700 hover:shadow-md transition-all duration-200 opacity-90 hover:opacity-100"
                 >
                   <!-- Header -->
                   <div class="flex items-start justify-between mb-4">

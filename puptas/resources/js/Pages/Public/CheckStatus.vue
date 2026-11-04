@@ -372,7 +372,7 @@ onBeforeUnmount(() => {
                                         'disabled:bg-[#f3efe4] disabled:cursor-not-allowed disabled:text-[#9a9384]',
                                         errors[field.id]
                                             ? 'border-red-500 bg-red-50'
-                                            : 'border-[#e2d9c6] bg-white',
+                                            : 'border-[#e2d9c6] ',
                                     ]"
                                     :aria-invalid="errors[field.id] ? 'true' : 'false'"
                                     :aria-describedby="`${field.id}-error`"
@@ -774,7 +774,7 @@ onBeforeUnmount(() => {
                         @click="reset"
                         class="inline-flex items-center gap-2 rounded-lg border border-[#cfc4a8] bg-white/70 px-5 py-2.5
                                text-sm font-semibold text-[#800000] transition-colors duration-200
-                               hover:border-[#800000] hover:bg-white
+                               hover:border-[#800000] hover:
                                focus:outline-none focus:ring-2 focus:ring-[#800000] focus:ring-offset-2"
                     >
                         <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -826,7 +826,7 @@ onBeforeUnmount(() => {
                 <div
                     ref="idpModalPanel"
                     tabindex="-1"
-                    class="relative z-10 w-full max-w-sm bg-white rounded-2xl shadow-2xl overflow-hidden focus:outline-none"
+                    class="relative z-10 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden focus:outline-none bg-white dark:bg-gray-900"
                 >
 
                     <!-- Accent bar -->

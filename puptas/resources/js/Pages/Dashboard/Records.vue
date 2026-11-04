@@ -636,7 +636,7 @@ const totalApplicationsCount = computed(() =>
                     <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Enrollment Actions</h4>
 
                     <!-- Current enrollment status -->
-                    <div class="flex items-center justify-between px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div class="flex items-center justify-between px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg">
                         <span class="text-xs text-gray-600 dark:text-gray-400">Status</span>
                         <span class="stage-badge" :class="enrollmentBadgeClass(selectedUser?.application?.enrollment_status)">
                             {{ selectedUser?.application?.enrollment_status === 'officially_enrolled' ? 'Officially Enrolled' : 'Pending' }}

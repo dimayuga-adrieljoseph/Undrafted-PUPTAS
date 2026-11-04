@@ -83,7 +83,7 @@ const closeModal = () => {
             </div>
 
             <!-- Footer area with subtle note and CTA -->
-            <div class="px-6 py-5 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 space-y-4">
+            <div class="px-6 py-5 border-t border-gray-100 dark:border-gray-800 space-y-4">
                 <p class="text-xs text-center text-gray-500 dark:text-gray-400 leading-relaxed italic">
                     A confirmation email with your SAR-Form 1, interview schedule, and enrollment documents will be sent on the first week of June 2026.
                 </p>

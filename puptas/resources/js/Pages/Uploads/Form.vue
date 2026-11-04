@@ -151,7 +151,7 @@ const redirectToEmails = () => {
       </div>
 
       <!-- Upload Form Card -->
-      <div class="bg-white dark:bg-gray-800 shadow-xl rounded-2xl p-8 space-y-6 border border-gray-200 dark:border-gray-700">
+      <div class="bg-white dark:bg-gray-900 shadow-xl rounded-2xl p-8 space-y-6 border border-gray-200 dark:border-gray-700">
         
         <!-- Batch & Year Selection -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -266,7 +266,7 @@ const redirectToEmails = () => {
           v-if="showDialog"
           class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
         >
-          <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 w-96 text-center shadow-xl border border-gray-100 dark:border-gray-700">
+          <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 w-96 text-center shadow-xl border border-gray-100 dark:border-gray-700">
             <h2 class="text-2xl font-bold text-gray-900 dark:text-white mb-2">Upload Complete</h2>
             <p class="text-gray-600 dark:text-gray-300 mb-4">Your file has been processed.</p>
             <div class="text-left bg-gray-50 dark:bg-gray-700 rounded-lg p-4 mb-4 space-y-1">
@@ -289,7 +289,7 @@ const redirectToEmails = () => {
           v-if="showErrorDialog"
           class="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50"
         >
-          <div class="bg-white dark:bg-gray-800 rounded-2xl p-6 w-full max-w-lg shadow-xl border border-red-200 dark:border-red-800">
+          <div class="bg-white dark:bg-gray-900 rounded-2xl p-6 w-full max-w-lg shadow-xl border border-red-200 dark:border-red-800">
             <div class="flex items-start gap-3 mb-4">
               <div class="flex-shrink-0 w-10 h-10 bg-red-100 dark:bg-red-900 rounded-full flex items-center justify-center">
                 <svg class="w-6 h-6 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

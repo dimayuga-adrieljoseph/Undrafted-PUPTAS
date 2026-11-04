@@ -98,7 +98,7 @@ const resendOtp = () => {
 
                     <!-- Header -->
                     <div class="px-6 sm:px-8 pt-8 pb-6 text-center">
-                        <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
+                        <div class="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm border border-gray-100">
                             <img src="/assets/images/pup_logo.png" alt="PUP Logo" class="h-10 w-10 object-contain" />
                         </div>
                         <h1 class="text-2xl font-bold text-gray-900">Secure Verification</h1>

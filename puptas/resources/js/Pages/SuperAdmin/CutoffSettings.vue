@@ -105,7 +105,7 @@ const saveSystemSettings = () => {
             </div>
 
             <!-- Current Cutoff Status -->
-            <div class="mb-8 bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+            <div class="bg-white dark:bg-gray-900 mb-8 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
                 <div class="flex items-center gap-2 mb-3">
                     <FontAwesomeIcon icon="info-circle" class="w-4 h-4 text-gray-400 dark:text-gray-500" />
                     <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Current Cutoff</h2>
@@ -126,7 +126,7 @@ const saveSystemSettings = () => {
             </div>
 
             <!-- Set Cutoff Form -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
+            <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">
                     {{ cutoff_display ? 'Update Cutoff Datetime' : 'Set Cutoff Datetime' }}
                 </h2>
@@ -165,7 +165,7 @@ const saveSystemSettings = () => {
             <!-- Clear Cutoff -->
             <div
                 v-if="cutoff_display"
-                class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-900/50"
+                class="rounded-xl p-6 shadow-sm border border-red-200 dark:border-red-900/50"
             >
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-1">Clear Cutoff</h2>
                 <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
@@ -183,7 +183,7 @@ const saveSystemSettings = () => {
             </div>
 
             <!-- Other System Settings -->
-            <div class="mt-8 bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
+            <div class="bg-white dark:bg-gray-900 mt-8 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700 mb-6">
                 <h2 class="text-base font-semibold text-gray-900 dark:text-white mb-4">Other Settings</h2>
                 <form @submit.prevent="saveSystemSettings" class="space-y-6">
                     <div class="flex items-center justify-between p-4 bg-gray-50 dark:bg-gray-700/30 rounded-xl border border-gray-100 dark:border-gray-700">
@@ -199,7 +199,7 @@ const saveSystemSettings = () => {
                                 v-model="systemForm.enable_qualified_programs_view"
                                 class="sr-only peer"
                             >
-                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#9E122C]/20 dark:peer-focus:ring-[#9E122C]/30 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-[#9E122C]"></div>
+                            <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[#9E122C]/20 dark:peer-focus:ring-[#9E122C]/30 rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-gray-600 peer-checked:bg-[#9E122C]"></div>
                         </label>
                     </div>
 

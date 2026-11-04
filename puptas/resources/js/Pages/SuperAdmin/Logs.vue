@@ -354,7 +354,7 @@ const metricValueClass = (accent) => {
                     @click="serverFilters.log_type = serverFilters.log_type === type ? '' : type; applyServerFilters()"
                     class="bg-white dark:bg-gray-900 border rounded-card shadow-card px-4 py-3 flex items-center justify-between transition hover:border-gray-300 dark:hover:border-gray-600 focus:outline-none focus:ring-2 focus:ring-maroon-light"
                     :class="serverFilters.log_type === type
-                        ? 'border-maroon-light/60 bg-maroon-50/30 dark:bg-maroon-900/10 dark:border-maroon-700/40'
+                        ? 'border-maroon-light/60 !bg-maroon-50/30 dark:!bg-maroon-900/10 dark:border-maroon-700/40'
                         : 'border-gray-200 dark:border-gray-800'"
                     :aria-pressed="serverFilters.log_type === type"
                     :aria-label="`Filter by ${type} logs — ${logCounts[type] ?? 0} events`"

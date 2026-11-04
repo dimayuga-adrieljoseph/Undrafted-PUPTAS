@@ -147,7 +147,7 @@ const addProgram = async () => {
       </div>
 
       <!-- Main Form Card -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
         <!-- Form Header -->
         <div class="px-6 py-4 bg-gradient-to-r from-[#9E122C] to-[#b51834]">
           <h3 class="text-lg font-semibold text-white flex items-center dark:text-gray-900">
@@ -196,7 +196,7 @@ const addProgram = async () => {
                     Eligible Strands
                   </label>
                   <div class="relative">
-                    <div class="min-h-[42px] w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 flex flex-wrap gap-2 cursor-pointer" @click="showStrandDropdown = !showStrandDropdown">
+                    <div class="min-h-[42px] w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg flex flex-wrap gap-2 cursor-pointer" @click="showStrandDropdown = !showStrandDropdown">
                       <span v-if="newProgram.strand_ids.length === 0" class="text-gray-400 dark:text-gray-200">Select strands...</span>
                       <span v-for="strandId in newProgram.strand_ids" :key="strandId" class="px-2 py-1 bg-[#9E122C]/10 text-[#9E122C] rounded text-sm flex items-center gap-1 dark:text-white">
                         {{ getStrandName(strandId) }}
@@ -207,7 +207,7 @@ const addProgram = async () => {
                         </button>
                       </span>
                     </div>
-                    <div v-if="showStrandDropdown" class="absolute z-10 mt-1 w-full bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-auto">
+                    <div v-if="showStrandDropdown" class="absolute z-10 mt-1 w-full bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-lg shadow-lg max-h-60 overflow-auto">
                       <div v-for="strand in availableStrands" :key="strand.id" class="px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex items-center gap-2" @click="toggleStrand(strand.id)">
                         <input type="checkbox" :checked="newProgram.strand_ids.includes(strand.id)" class="rounded border-gray-300 text-[#9E122C] focus:ring-[#9E122C] dark:border-gray-600 dark:text-white" @click.stop>
                         <span>{{ strand.code }} - {{ strand.name }}</span>

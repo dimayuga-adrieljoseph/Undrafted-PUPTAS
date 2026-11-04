@@ -181,7 +181,7 @@ const formatLatency = (ms) => {
                 leave-from-class="opacity-100 translate-y-0 sm:scale-100"
                 leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-                <div v-if="show" class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-gray-200 dark:border-gray-700">
+                <div v-if="show" class="bg-white dark:bg-gray-900 inline-block align-bottom rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-gray-200 dark:border-gray-700">
                     
                     <div class="bg-[#9E122C] px-6 py-4">
                         <div class="flex items-center justify-between">
@@ -341,7 +341,7 @@ const formatLatency = (ms) => {
                                     <p>No analytics history found.</p>
                                 </div>
                                 <div v-else class="space-y-4">
-                                    <div v-for="item in historyList" :key="item.id" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow transition-shadow">
+                                    <div v-for="item in historyList" :key="item.id" class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow transition-shadow">
                                         <div class="flex justify-between items-start mb-2">
                                             <div>
                                                 <h5 class="font-semibold text-gray-900 dark:text-white">Analysis: {{ formatDate(item.start_date) }} to {{ formatDate(item.end_date) }}</h5>
@@ -379,7 +379,7 @@ const formatLatency = (ms) => {
                     </div>
                     
                     <div class="bg-gray-50 dark:bg-gray-800/80 px-6 py-4 flex justify-end rounded-b-2xl border-t border-gray-200 dark:border-gray-700">
-                        <button type="button" class="px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none" @click="close">
+                        <button type="button" class="px-4 py-2 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none" @click="close">
                             Close
                         </button>
                     </div>

@@ -459,14 +459,14 @@ const getStatusBadgeClass = (statusId) => {
             <div class="flex space-x-1 bg-gray-100 dark:bg-gray-800 p-1 rounded-xl mb-6 max-w-md">
                 <button 
                     @click="activeTab = 'score'"
-                    :class="activeTab === 'score' ? 'bg-white dark:bg-gray-700 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                    :class="activeTab === 'score' ? 'dark:bg-gray-700 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
                     class="flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all duration-200"
                 >
                     Score Overrides
                 </button>
                 <button 
                     @click="activeTab = 'email'"
-                    :class="activeTab === 'email' ? 'bg-white dark:bg-gray-700 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
+                    :class="activeTab === 'email' ? 'dark:bg-gray-700 shadow text-gray-900 dark:text-white' : 'text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200'"
                     class="flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-all duration-200"
                 >
                     Name & Email Overrides
@@ -477,7 +477,7 @@ const getStatusBadgeClass = (statusId) => {
             <div v-if="activeTab === 'score'" class="space-y-6">
 
                 <!-- Add New Range Card -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
                     <div class="flex items-center gap-2 mb-5">
                         <FontAwesomeIcon icon="plus" class="w-4 h-4 text-[#9E122C]" />
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Add Score Range Override</h2>
@@ -493,7 +493,7 @@ const getStatusBadgeClass = (statusId) => {
                                 min="1"
                                 max="150"
                                 placeholder="e.g. 75"
-                                class="px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#9E122C]/40 focus:border-[#9E122C] outline-none transition"
+                                class="px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#9E122C]/40 focus:border-[#9E122C] outline-none transition"
                             />
                             <p v-if="addRangeForm.errors.score_from" class="text-xs text-red-500 mt-1">{{ addRangeForm.errors.score_from }}</p>
                         </div>
@@ -507,7 +507,7 @@ const getStatusBadgeClass = (statusId) => {
                                 min="1"
                                 max="150"
                                 placeholder="e.g. 100"
-                                class="px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#9E122C]/40 focus:border-[#9E122C] outline-none transition"
+                                class="px-3 py-2.5 rounded-xl border border-gray-300 dark:border-gray-600 text-gray-900 dark:text-white text-sm focus:ring-2 focus:ring-[#9E122C]/40 focus:border-[#9E122C] outline-none transition"
                             />
                             <p v-if="addRangeForm.errors.score_to" class="text-xs text-red-500 mt-1">{{ addRangeForm.errors.score_to }}</p>
                         </div>
@@ -568,7 +568,7 @@ const getStatusBadgeClass = (statusId) => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="applicant in rangeApplicants" :key="applicant.test_passer_id" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                    <tr v-for="applicant in rangeApplicants" :key="applicant.test_passer_id" class="border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                         <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white">{{ applicant.reference_number }}</td>
                                         <td class="px-4 py-2.5 text-gray-700 dark:text-gray-300">
                                             <span>{{ applicant.surname }}, {{ applicant.first_name }} {{ applicant.middle_name }}</span>
@@ -588,7 +588,7 @@ const getStatusBadgeClass = (statusId) => {
                 </div>
 
                 <!-- Active Score Ranges Table -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Active Score Range Overrides</h2>
                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
@@ -611,7 +611,7 @@ const getStatusBadgeClass = (statusId) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="item in allowed_scores" :key="item.id" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-0">
+                                <tr v-for="item in allowed_scores" :key="item.id" class="border-b dark:border-gray-700 last:border-0">
 
                                     <!-- EDIT MODE -->
                                     <template v-if="editingId === item.id">
@@ -721,7 +721,7 @@ const getStatusBadgeClass = (statusId) => {
             <div v-if="activeTab === 'email'" class="space-y-6">
 
                 <!-- Search & Staging Card -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-sm border border-gray-200 dark:border-gray-700">
                     <div class="flex items-center gap-2 mb-5">
                         <FontAwesomeIcon icon="plus" class="w-4 h-4 text-[#9E122C]" />
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Add Name & Email Overrides</h2>
@@ -742,7 +742,7 @@ const getStatusBadgeClass = (statusId) => {
                             </div>
                             <FontAwesomeIcon :icon="showProbationPanel ? 'chevron-down' : 'chevron-right'" class="w-4 h-4 text-gray-400" />
                         </div>
-                        <div v-show="showProbationPanel" class="border-t border-[#9E122C]/10 dark:border-[#9E122C]/20 bg-white dark:bg-gray-800">
+                        <div v-show="showProbationPanel" class="border-t border-[#9E122C]/10 dark:border-[#9E122C]/20 ">
                             <div v-if="isLoadingProbation" class="flex justify-center py-8">
                                 <div class="animate-spin rounded-full h-7 w-7 border-b-2 border-[#9E122C]"></div>
                             </div>
@@ -766,7 +766,7 @@ const getStatusBadgeClass = (statusId) => {
                                             </tr>
                                         </thead>
                                         <tbody>
-                                            <tr v-for="applicant in probationApplicants" :key="applicant.test_passer_id" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                            <tr v-for="applicant in probationApplicants" :key="applicant.test_passer_id" class="border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                                 <td class="px-4 py-2">
                                                     <div class="font-medium text-gray-900 dark:text-white text-xs">{{ applicant.email }}</div>
                                                     <div class="text-xs text-gray-500 flex items-center gap-1.5">
@@ -825,7 +825,7 @@ const getStatusBadgeClass = (statusId) => {
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="applicant in applicantsEmail" :key="applicant.test_passer_id" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
+                                    <tr v-for="applicant in applicantsEmail" :key="applicant.test_passer_id" class="border-b dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/50">
                                         <td class="px-4 py-2.5 font-medium text-gray-900 dark:text-white text-xs">{{ applicant.email }}</td>
                                         <td class="px-4 py-2.5 text-gray-700 dark:text-gray-300">
                                             <span>{{ applicant.surname }}, {{ applicant.first_name }}</span>
@@ -860,7 +860,7 @@ const getStatusBadgeClass = (statusId) => {
                             <button @click="selectedEmails = []" class="text-xs text-gray-400 hover:text-red-500 transition">Clear all</button>
                         </div>
                         <div class="max-h-44 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
-                            <div v-for="item in selectedEmails" :key="item.email" class="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700/40">
+                            <div v-for="item in selectedEmails" :key="item.email" class="flex items-center justify-between px-4 py-2.5 hover:bg-gray-50 dark:hover:bg-gray-700/40">
                                 <div>
                                     <span class="text-sm font-medium text-gray-900 dark:text-white">{{ item.email }}</span>
                                     <span v-if="item.surname" class="text-xs text-gray-500 dark:text-gray-400 ml-2">{{ item.surname }}, {{ item.first_name }}</span>
@@ -897,7 +897,7 @@ const getStatusBadgeClass = (statusId) => {
                 </div>
 
                 <!-- Active Email Overrides Table -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
                     <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-4 flex-wrap">
                         <div>
                             <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Active Email Overrides</h2>
@@ -936,7 +936,7 @@ const getStatusBadgeClass = (statusId) => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="item in paginatedAllowedEmails" :key="item.email" class="bg-white dark:bg-gray-800 border-b dark:border-gray-700 last:border-0">
+                                <tr v-for="item in paginatedAllowedEmails" :key="item.email" class="border-b dark:border-gray-700 last:border-0">
                                     <!-- EDIT MODE -->
                                     <template v-if="editingEmail === item.email">
                                         <td class="px-6 py-3" colspan="3">
@@ -1051,7 +1051,7 @@ const getStatusBadgeClass = (statusId) => {
                 <div class="absolute inset-0 bg-black/40" @click="skipDuplicate"></div>
 
                 <!-- Modal -->
-                <div class="relative w-full max-w-sm bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
+                <div class="bg-white dark:bg-gray-900 relative w-full max-w-sm rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6">
 
                     <h3 class="text-sm font-semibold text-gray-900 dark:text-white mb-1">Email already has an override</h3>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">

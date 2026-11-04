@@ -296,7 +296,7 @@ const confirmSaveGrades = () => {
 
             <form @submit.prevent="openReviewModal">
                 <!-- Core Subjects Card -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
                     <div class="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Core Subjects</h2>
                     </div>
@@ -748,29 +748,29 @@ const confirmSaveGrades = () => {
 
                 <!-- Grade Summary Cards -->
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Math Average</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ mathAverage || "—" }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ mathCount }} subject{{ mathCount !== 1 ? 's' : '' }}</p>
                     </div>
-                    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Science Average</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ scienceAverage || "—" }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ scienceCount }} subject{{ scienceCount !== 1 ? 's' : '' }}</p>
                     </div>
-                    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">English Average</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ englishAverage || "—" }}</p>
                         <p class="text-xs text-gray-500 dark:text-gray-400">{{ englishCount }} subject{{ englishCount !== 1 ? 's' : '' }}</p>
                     </div>
-                    <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl p-4 shadow-lg border border-gray-200 dark:border-gray-700">
                         <p class="text-sm text-gray-600 dark:text-gray-400 mb-1">Grade 12 GWA</p>
                         <p class="text-2xl font-bold text-gray-900 dark:text-white">{{ g12GWA || "—" }}</p>
                     </div>
                 </div>
 
                 <!-- Program Qualification Section -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
                     <div class="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Program Qualification</h2>
                     </div>
@@ -856,7 +856,7 @@ const confirmSaveGrades = () => {
                 </div>
 
                 <!-- Program Choice Selection -->
-                <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
+                <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden mb-8">
                     <div class="px-6 py-4 bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700">
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Program Choices <span class="text-red-500 dark:text-red-300">*</span></h2>
                     </div>

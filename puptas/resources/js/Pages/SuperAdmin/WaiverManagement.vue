@@ -300,11 +300,11 @@ const confirmImport = () => {
                         <FontAwesomeIcon icon="file-import" />
                         Import from Sheet
                     </button>
-                    <button @click="exportData('csv')" class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm">
+                    <button @click="exportData('csv')" class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm">
                         <FontAwesomeIcon icon="file-excel" class="text-green-600" />
                         Export CSV
                     </button>
-                    <button @click="exportData('pdf')" class="inline-flex items-center gap-2 px-4 py-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm">
+                    <button @click="exportData('pdf')" class="inline-flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm">
                         <FontAwesomeIcon icon="file-pdf" class="text-red-500" />
                         Export PDF
                     </button>
@@ -330,7 +330,7 @@ const confirmImport = () => {
             </div>
 
             <!-- Tag New Applicants Section -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-8">
+            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden mb-8">
                 <div class="p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50">
                     <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Tag New Waiver Applicant</h2>
                     <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Search for an applicant to add to the Waiver Program.</p>
@@ -347,7 +347,7 @@ const confirmImport = () => {
                                     v-model="searchQuery" 
                                     @keyup.enter="handleSearch"
                                     type="text" 
-                                    class="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm"
+                                    class="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm"
                                     placeholder="Search by name or reference no..."
                                 >
                             </div>
@@ -375,7 +375,7 @@ const confirmImport = () => {
                                         <th scope="col" class="relative px-6 py-3"><span class="sr-only">Action</span></th>
                                     </tr>
                                 </thead>
-                                <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                                <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                     <tr v-for="applicant in eligibleApplicants" :key="applicant.test_passer_id" class="hover:bg-gray-50 dark:hover:bg-gray-750 transition-colors">
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <div class="flex flex-col">
@@ -422,7 +422,7 @@ const confirmImport = () => {
             </div>
 
             <!-- Tagged Applicants List -->
-            <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
+            <div class="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 overflow-hidden">
                 <div class="p-6 border-b border-gray-100 dark:border-gray-700 bg-gray-50/50 dark:bg-gray-800/50 flex flex-wrap items-center justify-between gap-4">
                     <div>
                         <h2 class="text-lg font-semibold text-gray-900 dark:text-white">Tagged Waiver Applicants</h2>
@@ -437,7 +437,7 @@ const confirmImport = () => {
                                 v-model="taggedSearch" 
                                 @input="searchTagged"
                                 type="text" 
-                                class="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm"
+                                class="block w-full pl-10 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm"
                                 placeholder="Search list..."
                             >
                         </div>
@@ -455,7 +455,7 @@ const confirmImport = () => {
                                 <th scope="col" class="px-6 py-3 text-right text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider">Actions</th>
                             </tr>
                         </thead>
-                        <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                             <tr v-if="tagged_applicants.data.length === 0">
                                 <td colspan="5" class="px-6 py-12 text-center">
                                     <div class="flex flex-col items-center justify-center text-gray-500 dark:text-gray-400">
@@ -558,7 +558,7 @@ const confirmImport = () => {
                             v-model="untagForm.reason" 
                             type="text" 
                             required
-                            class="block w-full border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm p-2"
+                            class="block w-full border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-[#9E122C] focus:border-[#9E122C] sm:text-sm p-2"
                             placeholder="e.g. Added by mistake, requirements met, etc."
                         >
                         <p v-if="untagForm.errors.reason" class="mt-1 text-sm text-red-600">{{ untagForm.errors.reason }}</p>
@@ -656,7 +656,7 @@ const confirmImport = () => {
                                             <th class="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Action</th>
                                         </tr>
                                     </thead>
-                                    <tbody class="bg-white dark:bg-gray-800 divide-y divide-gray-200 dark:divide-gray-700">
+                                    <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
                                         <tr v-for="ap in paginatedPreview" :key="ap.reference_number">
                                             <td class="px-4 py-2 text-xs">
                                                 <div class="font-medium text-gray-900 dark:text-white">{{ ap.system_name }}</div>
