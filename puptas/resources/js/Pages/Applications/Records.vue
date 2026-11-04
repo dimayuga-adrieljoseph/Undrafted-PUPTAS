@@ -647,7 +647,7 @@ const clearFilters = () => {
         </div>
 
         <!-- Filters & Controls card -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
+        <div class="rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-y-2 mb-4">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-200">Filters &amp; Controls</h2>
                 <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium dark:bg-gray-700 dark:text-gray-300">
@@ -664,7 +664,7 @@ const clearFilters = () => {
                     v-model="searchQuery"
                     type="text"
                     placeholder="Search by name..."
-                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                 />
             </div>
 
@@ -673,7 +673,7 @@ const clearFilters = () => {
                 <!-- Status filter -->
                 <select
                     v-model="statusFilter"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="">All Status</option>
                     <option value="for_records">In Progress</option>
@@ -683,7 +683,7 @@ const clearFilters = () => {
                 <!-- Sort key -->
                 <select
                     v-model="sortKey"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="lastname">Sort: Last Name</option>
                     <option value="firstname">Sort: First Name</option>
@@ -721,7 +721,7 @@ const clearFilters = () => {
         <div v-else-if="errorMessage" class="py-8 text-center text-red-600 dark:text-red-400">Error: {{ errorMessage }}</div>
 
         <!-- Table card -->
-        <div v-else class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
+        <div v-else class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
 
             <!-- Table card header -->
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -767,7 +767,7 @@ const clearFilters = () => {
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                         <!-- Empty state -->
                         <tr v-if="paginatedUsers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                             <td colspan="3" class="px-6 py-12 text-center">

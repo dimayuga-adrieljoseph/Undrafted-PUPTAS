@@ -426,7 +426,7 @@ const systemStatus = computed(() => {
                 <div class="flex items-center gap-2 flex-wrap">
                     <Link
                         href="/admin/audit-logs"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 transition shadow-sm"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 transition shadow-sm"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
@@ -434,7 +434,7 @@ const systemStatus = computed(() => {
                         Audit Logs
                     </Link>
                     <Link
-                        href="/dashboard/kpi"
+                        href="/admin/reports?tab=kpi"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-maroon-light text-white hover:bg-maroon dark:hover:bg-maroon-light transition shadow-sm"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -525,7 +525,7 @@ const systemStatus = computed(() => {
                         <div class="relative shrink-0">
                             <button
                                 @click="showDateFilter = !showDateFilter"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
                             >
                                 <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -538,7 +538,7 @@ const systemStatus = computed(() => {
                             <!-- Date picker dropdown -->
                             <div
                                 v-if="showDateFilter"
-                                class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4"
+                                class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4"
                             >
                                 <div class="flex items-center justify-between mb-3">
                                     <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Custom range</span>
@@ -845,7 +845,7 @@ const systemStatus = computed(() => {
                         class="flex flex-col items-center gap-2 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 hover:border-maroon-100 hover:bg-maroon-50/40 dark:hover:border-maroon-800/40 dark:hover:bg-maroon-900/10 transition group text-center"
                     >
                         <!-- Icons by key -->
-                        <div class="w-9 h-9 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
+                        <div class="w-9 h-9 rounded-lg border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
                             <template v-if="item.icon === 'logs'">
                                 <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-maroon-light dark:group-hover:text-maroon-200 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>

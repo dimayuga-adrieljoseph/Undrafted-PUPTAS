@@ -15,10 +15,10 @@ const error = computed(() => {
 
     <div class="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
         <!-- Main Container -->
-        <div class="relative w-full max-w-md bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-200">
+        <div class="bg-white dark:bg-gray-900 relative w-full max-w-md rounded-2xl shadow-xl overflow-hidden border border-gray-200">
             <!-- Header Section with School Colors -->
             <div class="bg-red-800 p-6 flex flex-col items-center">
-                <div class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg mb-4">
+                <div class="w-16 h-16 rounded-full flex items-center justify-center shadow-lg mb-4">
                     <span class="text-3xl font-bold text-red-800">P</span>
                 </div>
                 <h1 class="text-2xl font-bold text-white tracking-tight text-center">

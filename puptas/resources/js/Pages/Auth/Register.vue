@@ -152,7 +152,7 @@ const handleTermsCancel = () => {
     >
         <!-- Main Container -->
         <div
-            class="relative w-full max-w-6xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-clip border border-gray-200 dark:border-gray-700"
+            class="relative w-full max-w-6xl rounded-2xl shadow-2xl overflow-clip border border-gray-200 dark:border-gray-700"
         >
             <!-- Header Section with School Colors -->
             <div class="bg-red-800 p-8">
@@ -164,7 +164,7 @@ const handleTermsCancel = () => {
                             class="flex items-center justify-center md:justify-start space-x-3"
                         >
                             <div
-                                class="w-16 h-16 bg-white rounded-full flex items-center justify-center shadow-lg"
+                                class="w-16 h-16 rounded-full flex items-center justify-center shadow-lg"
                             >
                                 <img src="/assets/images/pup_logo.png" alt="PUP Logo" class="w-14 h-14 object-contain" />
                             </div>
@@ -511,7 +511,7 @@ const handleTermsCancel = () => {
                                             type="text"
                                             required
                                             autocomplete="off"
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                             placeholder="e.g., 123 Rizal St., Poblacion, Taguig City"
                                         />
                                         <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -538,7 +538,7 @@ const handleTermsCancel = () => {
                                             v-model="form.school_principal"
                                             type="text"
                                             autocomplete="off"
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                             placeholder="e.g., Juan dela Cruz (optional)"
                                         />
                                         <p class="text-xs text-gray-500 dark:text-gray-400">
@@ -565,7 +565,7 @@ const handleTermsCancel = () => {
                                         <select
                                             v-model="form.schoolyear"
                                             required
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                         >
                                             <option value="" disabled class="dark:bg-gray-800">Select an option</option>
                                             <option value="Senior High School of A.Y. 2025-2026" class="dark:bg-gray-800">Senior High School A.Y. 2025-2026</option>
@@ -585,7 +585,7 @@ const handleTermsCancel = () => {
                                             type="date"
                                             required
                                             autocomplete="off"
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                         />
                                     </div>
 
@@ -600,7 +600,7 @@ const handleTermsCancel = () => {
                                             v-model="form.strand"
                                             required
                                             autocomplete="off"
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                         >
                                             <option value="" disabled class="dark:bg-gray-800">
                                                 Select Strand
@@ -640,7 +640,7 @@ const handleTermsCancel = () => {
                                             v-model="form.track"
                                             type="text"
                                             autocomplete="off"
-                                            class="w-full px-4 py-3 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
+                                            class="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:border-red-500 dark:focus:ring-red-400 dark:focus:border-red-400 transition-all duration-200"
                                             placeholder="e.g., ICT Programming, Cookery, Animation"
                                         />
                                     </div>
@@ -720,7 +720,7 @@ const handleTermsCancel = () => {
 
                             <!-- Welcome Card -->
                             <div
-                                class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-blue-200 dark:border-blue-800 shadow-sm"
+                                class="rounded-xl p-6 border border-blue-200 dark:border-blue-800 shadow-sm"
                             >
                                 <div class="flex items-start gap-4">
                                     <div
@@ -759,7 +759,7 @@ const handleTermsCancel = () => {
 
                             <!-- Important Reminders -->
                             <div
-                                class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-red-200 dark:border-red-800 shadow-sm"
+                                class="rounded-xl p-6 border border-red-200 dark:border-red-800 shadow-sm"
                             >
                                 <div class="flex items-center mb-4">
                                     <div
@@ -786,25 +786,25 @@ const handleTermsCancel = () => {
 
                                 <ul class="space-y-4 text-sm text-slate-600 dark:text-gray-400">
                                     <li class="flex items-start gap-3">
-                                        <div class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
+                                        <div class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
                                             <span class="text-sm font-bold text-red-600 dark:text-red-400">1</span>
                                         </div>
                                         <span class="mt-1">Ensure all details match your official documents</span>
                                     </li>
                                     <li class="flex items-start gap-3">
-                                        <div class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
+                                        <div class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
                                             <span class="text-sm font-bold text-red-600 dark:text-red-400">2</span>
                                         </div>
                                         <span class="mt-1">Review your information carefully before submitting</span>
                                     </li>
                                     <li class="flex items-start gap-3">
-                                        <div class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
+                                        <div class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
                                             <span class="text-sm font-bold text-red-600 dark:text-red-400">3</span>
                                         </div>
                                         <span class="mt-1">Double-check for typographical errors (name, birthday, email, etc.)</span>
                                     </li>
                                     <li class="flex items-start gap-3">
-                                        <div class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
+                                        <div class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-red-200 dark:border-red-700 flex items-center justify-center">
                                             <span class="text-sm font-bold text-red-600 dark:text-red-400">4</span>
                                         </div>
                                         <span class="mt-1">Incomplete or incorrect information may delay your application</span>
@@ -814,7 +814,7 @@ const handleTermsCancel = () => {
 
                             <!-- After Registration -->
                             <div
-                                class="bg-white dark:bg-gray-800 rounded-xl p-6 border border-yellow-200 dark:border-yellow-800 shadow-sm"
+                                class="rounded-xl p-6 border border-yellow-200 dark:border-yellow-800 shadow-sm"
                             >
                                 <div class="flex items-center mb-4">
                                     <div
@@ -842,7 +842,7 @@ const handleTermsCancel = () => {
                                 <div class="space-y-4">
                                     <div class="flex items-start">
                                         <div
-                                            class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
+                                            class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
                                         >
                                             <span class="text-sm font-bold text-yellow-600 dark:text-yellow-400">1</span>
                                         </div>
@@ -857,7 +857,7 @@ const handleTermsCancel = () => {
                                     </div>
                                     <div class="flex items-start">
                                         <div
-                                            class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
+                                            class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
                                         >
                                             <span class="text-sm font-bold text-yellow-600 dark:text-yellow-400">2</span>
                                         </div>
@@ -872,7 +872,7 @@ const handleTermsCancel = () => {
                                     </div>
                                     <div class="flex items-start">
                                         <div
-                                            class="flex-shrink-0 w-8 h-8 bg-white dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
+                                            class="flex-shrink-0 w-8 h-8 dark:bg-gray-700 rounded-full border-2 border-yellow-200 dark:border-yellow-700 flex items-center justify-center mr-3"
                                         >
                                             <span class="text-sm font-bold text-yellow-600 dark:text-yellow-400">3</span>
                                         </div>
@@ -936,7 +936,7 @@ const handleTermsCancel = () => {
         <div v-if="showBlockedModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-0">
             <div class="fixed inset-0 transition-opacity bg-gray-900 bg-opacity-75 backdrop-blur-sm"></div>
             
-            <div class="relative w-full max-w-md overflow-hidden bg-white rounded-2xl shadow-2xl transform transition-all dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-[slideUp_0.3s_ease-out]">
+            <div class="relative w-full max-w-md overflow-hidden rounded-2xl shadow-2xl transform transition-all bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 animate-[slideUp_0.3s_ease-out]">
                 <div class="p-6 sm:p-8 flex flex-col items-center text-center">
                     <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-6 dark:bg-red-900/30">
                         <svg class="w-8 h-8 text-red-600 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

@@ -351,7 +351,7 @@ const submitForm = async () => {
 
 /* ── Card ─────────────────────────────────────────────────── */
 .card {
-    background: #fff;
+    background: transparent;
     border-radius: 16px;
     border: 1px solid #e5e7eb;
     box-shadow: 0 1px 4px rgba(0,0,0,.05);
@@ -529,4 +529,31 @@ select[multiple].field-input {
     .form-actions { flex-direction: column; }
     .btn { width: 100%; justify-content: center; }
 }
+
+/* ── Dark mode overrides ──────────────────────────────────── */
+:global(.dark) .add-user-root     { background: #0f172a; }
+:global(.dark) .card              { background: #111827; border-color: #1f2937; }
+:global(.dark) .card-header       { border-bottom-color: #1f2937; }
+:global(.dark) .card-icon         { background: rgba(158,18,44,.2); }
+:global(.dark) .card-title        { color: #f1f5f9; }
+:global(.dark) .card-subtitle     { color: #9ca3af; }
+:global(.dark) .fieldset-legend   { color: #6b7280; }
+:global(.dark) .field-label       { color: #d1d5db; }
+:global(.dark) .breadcrumb-current { color: #f1f5f9; }
+:global(.dark) .breadcrumb-link   { color: #9ca3af; }
+:global(.dark) .breadcrumb-sep    { color: #374151; }
+:global(.dark) .field-input {
+    background: #1f2937;
+    border-color: #374151;
+    color: #f1f5f9;
+}
+:global(.dark) .field-input:focus {
+    border-color: #9e122c;
+    background: #1f2937;
+}
+:global(.dark) .field-input--error { background: #1c0505; border-color: #991b1b; }
+:global(.dark) .error-banner      { background: #1c0505; border-color: #991b1b; }
+:global(.dark) .form-actions      { border-top-color: #1f2937; }
+:global(.dark) .btn--ghost        { border-color: #374151; color: #d1d5db; }
+:global(.dark) .btn--ghost:hover  { background: #1f2937; }
 </style>

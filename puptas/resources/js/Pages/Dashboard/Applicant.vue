@@ -1336,7 +1336,7 @@ onMounted(() => {
                     
                     <!-- Step 1 -->
                     <div class="flex flex-row sm:flex-col items-center sm:items-center flex-1 group/step w-full">
-                      <div class="w-10 h-10 flex-shrink-0 rounded-full bg-white dark:bg-gray-800 border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
+                      <div class="w-10 h-10 flex-shrink-0 rounded-full border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-teal-500/10 opacity-0 group-hover/step:opacity-100 transition-opacity"></div>
                         <span class="text-base font-bold text-emerald-700 dark:text-emerald-400">1</span>
                       </div>
@@ -1349,7 +1349,7 @@ onMounted(() => {
 
                     <!-- Step 2 -->
                     <div class="flex flex-row sm:flex-col items-center sm:items-center flex-1 group/step w-full">
-                      <div class="w-10 h-10 flex-shrink-0 rounded-full bg-white dark:bg-gray-800 border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
+                      <div class="w-10 h-10 flex-shrink-0 rounded-full border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-teal-500/10 opacity-0 group-hover/step:opacity-100 transition-opacity"></div>
                         <span class="text-base font-bold text-emerald-700 dark:text-emerald-400">2</span>
                       </div>
@@ -1362,7 +1362,7 @@ onMounted(() => {
 
                     <!-- Step 3 -->
                     <div class="flex flex-row sm:flex-col items-center sm:items-center flex-1 group/step w-full">
-                      <div class="w-10 h-10 flex-shrink-0 rounded-full bg-white dark:bg-gray-800 border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
+                      <div class="w-10 h-10 flex-shrink-0 rounded-full border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-teal-500/10 opacity-0 group-hover/step:opacity-100 transition-opacity"></div>
                         <span class="text-base font-bold text-emerald-700 dark:text-emerald-400">3</span>
                       </div>
@@ -1375,7 +1375,7 @@ onMounted(() => {
 
                     <!-- Step 4 -->
                     <div class="flex flex-row sm:flex-col items-center sm:items-center flex-1 group/step w-full">
-                      <div class="w-10 h-10 flex-shrink-0 rounded-full bg-white dark:bg-gray-800 border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
+                      <div class="w-10 h-10 flex-shrink-0 rounded-full border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-teal-500/10 opacity-0 group-hover/step:opacity-100 transition-opacity"></div>
                         <span class="text-base font-bold text-emerald-700 dark:text-emerald-400">4</span>
                       </div>
@@ -1383,13 +1383,13 @@ onMounted(() => {
                         <p class="text-xs text-gray-500 dark:text-gray-400 font-medium leading-relaxed transition-colors group-hover/step:text-gray-900 dark:group-hover/step:text-gray-200 mr-2 sm:mr-0 sm:mb-1.5">
                           Click 
                         </p>
-                        <span class="px-2 py-0.5 bg-white dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 rounded border border-gray-200 dark:border-gray-600 shadow-sm font-mono text-[10px] font-bold tracking-tight uppercase whitespace-nowrap group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-500 transition-colors">Fill Up Form</span>
+                        <span class="px-2 py-0.5 dark:bg-gray-700 text-emerald-600 dark:text-emerald-400 rounded border border-gray-200 dark:border-gray-600 shadow-sm font-mono text-[10px] font-bold tracking-tight uppercase whitespace-nowrap group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-500 transition-colors">Fill Up Form</span>
                       </div>
                     </div>
 
                     <!-- Step 5 -->
                     <div class="flex flex-row sm:flex-col items-center sm:items-center flex-1 group/step w-full">
-                      <div class="w-10 h-10 flex-shrink-0 rounded-full bg-white dark:bg-gray-800 border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
+                      <div class="w-10 h-10 flex-shrink-0 rounded-full border-[2px] border-emerald-100 dark:border-gray-700 flex items-center justify-center shadow-sm sm:mb-3 transition-all duration-300 group-hover/step:-translate-y-1 group-hover/step:border-emerald-300 dark:group-hover/step:border-emerald-600 relative overflow-hidden group-hover/step:shadow-emerald-500/20 z-10">
                         <div class="absolute inset-0 bg-gradient-to-br from-emerald-400/10 to-teal-500/10 opacity-0 group-hover/step:opacity-100 transition-opacity"></div>
                         <span class="text-base font-bold text-emerald-700 dark:text-emerald-400">5</span>
                       </div>
@@ -1509,7 +1509,7 @@ onMounted(() => {
         </div>
 
         <!-- ── Horizontal Application Timeline ── -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
+        <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 overflow-hidden">
 
           <!-- Header -->
           <div class="flex items-center gap-2 px-5 py-3 border-b border-gray-100 dark:border-gray-700/80 bg-gray-50/60 dark:bg-gray-800/60">
@@ -1551,7 +1551,7 @@ onMounted(() => {
                             ? 'bg-orange-400 border-orange-400 text-white'
                             : step.isFuture
                               ? 'bg-gray-100 dark:bg-gray-700 border-gray-200 dark:border-gray-600 text-gray-400 dark:text-gray-500'
-                              : 'bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 text-gray-400'
+                              : 'border-gray-300 dark:border-gray-600 text-gray-400'
                   ]">
                     <svg v-if="step.action === 'rejected' || step.status === 'rejected'" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
                     <svg v-else-if="step.status === 'completed'" class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/></svg>
@@ -1627,7 +1627,7 @@ onMounted(() => {
             <!-- Quick Actions Card — only shown when at least one action button is available (or while loading) -->
             <div
               v-if="(loading && !applicationStatus && !stepKeys.length) || canReviewAndSubmit || allDocumentsUploaded"
-              class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
+              class="rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
             >
               <div class="flex items-center gap-2 mb-4">
                 <svg class="w-4 h-4 flex-shrink-0" style="color:#9E122C" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1674,7 +1674,7 @@ onMounted(() => {
             <!-- Downloads Card -->
             <div
               v-if="showF137Button"
-              class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
+              class="rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
             >
               <div class="flex items-center gap-2 mb-4">
                 <svg class="w-4 h-4 flex-shrink-0 text-[#9E122C] dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1733,7 +1733,7 @@ onMounted(() => {
 
           <!-- Certificate of Registration Card (shown only after medical stage is completed) -->
           <div v-if="showCorUpload" class="col-span-1">
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-blue-200 dark:border-blue-800 p-5">
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-blue-200 dark:border-blue-800 p-5">
               <div class="flex items-center justify-between mb-1 flex-wrap gap-3">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                   <svg class="w-5 h-5 text-blue-500 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1857,7 +1857,7 @@ onMounted(() => {
                         </p>
                         <div class="flex gap-2">
                           <button
-                            class="flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+                            class="flex-1 rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                             :disabled="activeUploadUploading"
                             @click="closeInlineUpload"
                           >{{ activeUploadSuccess ? 'Done' : 'Cancel' }}</button>
@@ -1872,7 +1872,7 @@ onMounted(() => {
 
           <!-- Required Documents -->
           <div id="documents-section" class="col-span-1">
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-5">
               <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-white flex items-center gap-2">
                   <svg class="w-5 h-5 text-gray-500 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -2044,7 +2044,7 @@ onMounted(() => {
 
                         <div class="flex gap-2">
                           <button
-                            class="flex-1 rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+                            class="flex-1 rounded-xl border border-gray-300 px-3 py-2.5 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
                             :disabled="activeUploadUploading"
                             @click="closeInlineUpload"
                           >

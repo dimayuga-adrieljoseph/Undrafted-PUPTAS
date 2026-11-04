@@ -175,7 +175,7 @@ const confirmDelete = (userId) => {
       <div
         v-for="(stat, i) in roleStats"
         :key="i"
-        class="bg-white dark:bg-gray-800 rounded-xl p-5 shadow-lg border border-gray-200 dark:border-gray-700 flex items-center gap-4 hover:shadow-xl transition-all duration-300"
+        class="rounded-xl p-5 shadow-lg border border-gray-200 dark:border-gray-700 flex items-center gap-4 hover:shadow-xl transition-all duration-300"
       >
         <div :class="['p-2 rounded-lg', stat.bg]">
           <svg class="w-5 h-5" :class="stat.color" fill="currentColor" viewBox="0 0 24 24">
@@ -207,7 +207,7 @@ const confirmDelete = (userId) => {
 
     <!-- Table Card -->
     <div class="px-4 md:px-8">
-      <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
 
         <!-- Toolbar -->
         <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">

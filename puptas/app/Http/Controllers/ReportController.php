@@ -37,7 +37,7 @@ class ReportController extends Controller
         $programId = $request->input('program_id');
 
         // Resolve initial tab
-        $validTabs = ['applicant', 'sis', 'logbook', 'control-list'];
+        $validTabs = ['applicant', 'sis', 'logbook', 'control-list', 'kpi'];
         $initialTab = in_array($request->input('tab'), $validTabs)
             ? $request->input('tab')
             : 'applicant';

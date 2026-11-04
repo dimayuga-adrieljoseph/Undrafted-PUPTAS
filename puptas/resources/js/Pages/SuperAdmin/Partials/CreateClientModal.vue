@@ -64,7 +64,7 @@ const close = () => {
             <div v-if="show" class="fixed inset-0 z-[9998] flex items-center justify-center p-4">
                 <div class="absolute inset-0 bg-black/50 backdrop-blur-sm" @click="close" />
 
-                <div class="relative w-full max-w-md bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700">
+                <div class="bg-white dark:bg-gray-900 relative w-full max-w-md rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700">
                     <!-- Header -->
                     <div class="flex items-center justify-between px-6 py-5 border-b border-gray-200 dark:border-gray-700">
                         <div class="flex items-center gap-3">
@@ -116,7 +116,7 @@ const close = () => {
                                         'flex items-center gap-3 px-4 py-3 rounded-xl border-2 text-left transition-all duration-150',
                                         isSelected(scope.id)
                                             ? `${getColor(scope.id).border} ${getColor(scope.id).bg}`
-                                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-white dark:bg-gray-800'
+                                            : 'border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 '
                                     ]"
                                 >
                                     <div :class="[

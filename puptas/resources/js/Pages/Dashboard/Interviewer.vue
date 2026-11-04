@@ -582,11 +582,11 @@ const chartOptions = {
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Daily overview</p>
                             </div>
                             <div class="relative shrink-0">
-                                <button @click="showDateFilter = !showDateFilter" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition" aria-label="Open date range filter">
+                                <button @click="showDateFilter = !showDateFilter" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition" aria-label="Open date range filter">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                     Filter
                                 </button>
-                                <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
+                                <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
                                     <div class="flex items-center justify-between mb-3">
                                         <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Date range</span>
                                         <button @click="showDateFilter = false" class="text-gray-400 hover:text-gray-600 p-0.5 rounded" aria-label="Close date filter"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -637,7 +637,7 @@ const chartOptions = {
             </div>
 
             <!-- ── Quick actions ─────────────────────────────────────── -->
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card p-5">
+            <div class="border border-gray-200 dark:border-gray-800 rounded-card shadow-card p-5">
                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <a

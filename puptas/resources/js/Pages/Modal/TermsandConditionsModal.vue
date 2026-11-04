@@ -61,7 +61,7 @@ watch(() => props.show, (newVal) => {
         <!-- Modal Container -->
         <div class="flex min-h-full items-end justify-center p-4 text-center sm:items-center sm:p-0">
             <!-- Modal Panel -->
-            <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-800 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-2xl">
+            <div class="relative transform overflow-hidden rounded-lg bg-white dark:bg-gray-900 text-left shadow-xl transition-all sm:my-8 sm:w-full sm:max-w-2xl">
                 <!-- Header -->
                 <div class="bg-gradient-to-r from-[#9E122C] to-[#7a0f24] px-6 py-4">
                     <div class="flex items-center justify-between">
@@ -149,7 +149,7 @@ watch(() => props.show, (newVal) => {
                                 name="terms_consent"
                                 type="checkbox" 
                                 v-model="isChecked"
-                                class="w-5 h-5 rounded border-gray-300 dark:border-gray-500 bg-white dark:bg-gray-600 text-[#9E122C] focus:ring-[#9E122C] dark:focus:ring-[#9E122C] mt-0.5 mr-3 checked:bg-[#9E122C] dark:checked:bg-[#9E122C]"
+                                class="w-5 h-5 rounded border-gray-300 dark:border-gray-500 dark:bg-gray-600 text-[#9E122C] focus:ring-[#9E122C] dark:focus:ring-[#9E122C] mt-0.5 mr-3 checked:bg-[#9E122C] dark:checked:bg-[#9E122C]"
                             >
                             <span class="text-sm text-gray-700 dark:text-gray-300">
                                 I Agree and acknowledge the Terms and Conditions

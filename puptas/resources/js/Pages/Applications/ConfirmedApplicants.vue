@@ -575,7 +575,7 @@ onMounted(() => {
             <div class="lg:col-span-2 min-w-0">
                 <!-- Filters & Controls card -->
                 <div
-                    class="bg-white rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800"
+                    class="rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800"
                 >
                     <div class="flex items-center justify-between mb-6">
                         <div class="flex items-center gap-3">
@@ -613,7 +613,7 @@ onMounted(() => {
                             v-model="searchQuery"
                             type="text"
                             placeholder="Search by name, email, or reference no…"
-                            class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                            class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                         />
                     </div>
 
@@ -621,7 +621,7 @@ onMounted(() => {
                     <div class="flex flex-wrap gap-2">
                         <select
                             v-model="filterProgram"
-                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
+                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
                         >
                             <option value="">All Programs</option>
                             <option v-for="p in programs" :key="p" :value="p">
@@ -630,11 +630,11 @@ onMounted(() => {
                         </select>
                         <div class="relative flex-1 min-w-[140px] w-full sm:w-auto">
                             <button @click="showStatusDropdown = !showStatusDropdown" type="button"
-                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] text-left flex items-center justify-between truncate">
+                                class="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] text-left flex items-center justify-between truncate">
                                 <span>{{ filterPasserStatus.length === 0 ? 'All Statuses' : filterPasserStatus.length + ' selected' }}</span>
                                 <svg class="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
                             </button>
-                            <div v-if="showStatusDropdown" class="absolute z-50 mt-1 min-w-full w-max bg-white dark:bg-gray-900 border border-gray-300 dark:border-gray-600 rounded-xl shadow-lg py-1">
+                            <div v-if="showStatusDropdown" class="bg-white dark:bg-gray-900 absolute z-50 mt-1 min-w-full w-max border border-gray-300 dark:border-gray-600 rounded-xl shadow-lg py-1">
                                 <label class="flex items-center px-3 py-2 hover:bg-gray-100 dark:hover:bg-gray-800 cursor-pointer text-sm text-gray-700 dark:text-gray-300">
                                     <input type="checkbox" :checked="filterPasserStatus.length === 0" @change="filterPasserStatus = []" class="mr-2 rounded border-gray-300 accent-[#9E122C] focus:ring-[#9E122C]" />
                                     All Statuses
@@ -647,7 +647,7 @@ onMounted(() => {
                         </div>
                         <select
                             v-model="filterSarStatus"
-                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
+                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
                         >
                             <option value="">All SAR STATUS</option>
                             <option value="sent">SAR Sent</option>
@@ -655,7 +655,7 @@ onMounted(() => {
                         </select>
                         <select
                             v-model="filterGraduateType"
-                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
+                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
                         >
                             <option value="">All Graduate Types</option>
                             <option v-for="gt in graduateTypes" :key="gt" :value="gt">
@@ -664,7 +664,7 @@ onMounted(() => {
                         </select>
                         <select
                             v-model="filterStage"
-                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
+                            class="flex-1 min-w-[140px] w-full sm:w-auto px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]"
                         >
                             <option value="">All Stages</option>
                             <option value="document_evaluator">For Document Evaluator</option>
@@ -716,7 +716,7 @@ onMounted(() => {
                 <!-- Passers Table Card -->
                 <div
                     v-else
-                    class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800"
+                    class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800"
                 >
                     <div
                         class="px-6 py-4 border-b border-gray-200 dark:border-gray-700"
@@ -805,7 +805,7 @@ onMounted(() => {
                                 </tr>
                             </thead>
                             <tbody
-                                class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700"
+                                class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700"
                             >
                                 <!-- Empty State Row -->
                                 <tr
@@ -926,7 +926,7 @@ onMounted(() => {
                                         </div>
                                     </td>
                                     <td
-                                        class="px-3 py-3 whitespace-nowrap text-sm font-medium sticky right-0 bg-white dark:bg-gray-800"
+                                        class="px-3 py-3 whitespace-nowrap text-sm font-medium sticky right-0 "
                                     >
                                         <span
                                             v-if="a.sar_sent"
@@ -1038,7 +1038,7 @@ onMounted(() => {
             <!-- ── RIGHT: Action Panel ──────────────────────────────── -->
             <div class="space-y-6 sticky top-6">
                 <div
-                    class="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
+                    class="rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 p-5"
                 >
                     <h2
                         class="text-sm font-semibold text-gray-900 dark:text-gray-200 mb-4"
@@ -1059,7 +1059,7 @@ onMounted(() => {
                                 'py-2.5 rounded-xl text-sm font-medium transition-all border',
                                 templateMode === 'sar'
                                     ? 'bg-[#9E122C] text-white border-[#9E122C] shadow'
-                                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-[#9E122C]',
+                                    : 'text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-[#9E122C]',
                             ]"
                         >
                             SAR Form
@@ -1070,7 +1070,7 @@ onMounted(() => {
                                 'py-2.5 rounded-xl text-sm font-medium transition-all border',
                                 templateMode === 'custom'
                                     ? 'bg-[#9E122C] text-white border-[#9E122C] shadow'
-                                    : 'bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-[#9E122C]',
+                                    : 'text-gray-700 dark:text-gray-300 border-gray-300 dark:border-gray-600 hover:border-[#9E122C]',
                             ]"
                         >
                             Custom Email
@@ -1307,7 +1307,7 @@ onMounted(() => {
 
                 <!-- SAR History Card -->
                 <div
-                    class="bg-white rounded-2xl shadow-lg p-6 dark:bg-gray-800"
+                    class="rounded-2xl shadow-lg p-6 dark:bg-gray-800"
                 >
                     <div class="flex items-center justify-between mb-4">
                         <h2
@@ -1500,7 +1500,7 @@ onMounted(() => {
             @click.self="closeSarPdfPreview"
         >
             <div
-                class="bg-white rounded-2xl max-w-6xl w-full h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
+                class="rounded-2xl max-w-6xl w-full h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
             >
                 <div
                     class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700"
@@ -1559,7 +1559,7 @@ onMounted(() => {
             @click.self="closeSarEmailPreview"
         >
             <div
-                class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
+                class="rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
             >
                 <div
                     class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700"
@@ -1607,7 +1607,7 @@ onMounted(() => {
                     <iframe
                         v-else-if="sarEmailPreviewHtml"
                         :srcdoc="sarEmailPreviewHtml"
-                        class="w-full h-full border-0 bg-white rounded-lg shadow-sm dark:bg-gray-800"
+                        class="w-full h-full border-0 rounded-lg shadow-sm dark:bg-gray-800"
                         style="min-height: 600px"
                     ></iframe>
                 </div>
@@ -1620,7 +1620,7 @@ onMounted(() => {
             @click.self="closeSarPreview"
         >
             <div
-                class="bg-white rounded-2xl max-w-6xl w-full h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
+                class="rounded-2xl max-w-6xl w-full h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800"
             >
                 <div
                     class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700"

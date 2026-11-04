@@ -221,11 +221,11 @@ const getActionBadgeClass = (action) => {
                             <div v-if="log.old_values" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                                 <div class="p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
                                     <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2 block">Old Values</label>
-                                    <pre class="max-h-60 overflow-auto rounded-lg bg-white dark:bg-gray-900 p-3 text-xs text-gray-900 dark:text-white font-mono border border-gray-200 dark:border-gray-700 simple-scrollbar">{{ formatJson(log.old_values) }}</pre>
+                                    <pre class="max-h-60 overflow-auto rounded-lg p-3 text-xs text-gray-900 dark:text-white font-mono border border-gray-200 dark:border-gray-700 simple-scrollbar">{{ formatJson(log.old_values) }}</pre>
                                 </div>
                                 <div v-if="log.new_values" class="p-4 bg-gray-50 dark:bg-gray-700/30 rounded-lg">
                                     <label class="text-xs font-medium text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-2 block">New Values</label>
-                                    <pre class="max-h-60 overflow-auto rounded-lg bg-white dark:bg-gray-900 p-3 text-xs text-gray-900 dark:text-white font-mono border border-gray-200 dark:border-gray-700 simple-scrollbar">{{ formatJson(log.new_values) }}</pre>
+                                    <pre class="max-h-60 overflow-auto rounded-lg p-3 text-xs text-gray-900 dark:text-white font-mono border border-gray-200 dark:border-gray-700 simple-scrollbar">{{ formatJson(log.new_values) }}</pre>
                                 </div>
                             </div>
                         </div>
