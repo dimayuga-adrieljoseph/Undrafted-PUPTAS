@@ -128,9 +128,9 @@ onMounted(async () => {
 <template>
     <Head title="Processing..." />
     
-    <div class="min-h-screen bg-white-500 flex flex-col items-center justify-center p-4">
+    <div class="min-h-screen -500 flex flex-col items-center justify-center p-4">
         <!-- Main Container -->
-        <div class="relative w-full max-w-md bg-white dark:bg-gray-800 rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 p-8">
+        <div class="bg-white dark:bg-gray-900 relative w-full max-w-md rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-gray-700 p-8">
             <!-- Header -->
             <div class="text-center mb-8">
                 <div class="w-20 h-20 bg-gradient-to-br from-red-100 to-red-50 dark:from-red-900/30 dark:to-red-800/20 rounded-full flex items-center justify-center mx-auto mb-4">

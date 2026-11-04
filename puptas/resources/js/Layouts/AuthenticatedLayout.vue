@@ -94,49 +94,49 @@ const canToggleMasking = computed(
  */
 const VARIANT_CONFIG = {
     default: {
-        backgroundClass: 'bg-gradient-to-br from-[#faf6f2] to-[#f1ebe6]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Admin Portal',
         roleLabel: 'Administrator',
         showBackToAdmin: false,
         showApplicantHelp: false,
     },
     superadmin: {
-        backgroundClass: 'bg-gradient-to-br from-purple-50 to-[#faf6f2]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Superadmin Dashboard',
         roleLabel: null, // computed below (Admin vs Superadmin)
         showBackToAdmin: false,
         showApplicantHelp: false,
     },
     record: {
-        backgroundClass: 'bg-gradient-to-br from-[#faf6f2] to-[#f1ebe6]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Record Management',
         roleLabel: 'Record Staff',
         showBackToAdmin: true,
         showApplicantHelp: false,
     },
     interviewer: {
-        backgroundClass: 'bg-gradient-to-br from-orange-50 to-[#faf6f2]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Interviewer Panel',
         roleLabel: 'Interviewer',
         showBackToAdmin: true,
         showApplicantHelp: false,
     },
     evaluator: {
-        backgroundClass: 'bg-gradient-to-br from-orange-100 to-[#faf6f2]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Grade Evaluator Workspace',
         roleLabel: 'Grade Evaluator',
         showBackToAdmin: true,
         showApplicantHelp: false,
     },
     document_evaluator: {
-        backgroundClass: 'bg-gradient-to-br from-orange-100 to-[#faf6f2]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Document Evaluator Workspace',
         roleLabel: 'Document Evaluator',
         showBackToAdmin: true,
         showApplicantHelp: false,
     },
     applicant: {
-        backgroundClass: 'bg-gradient-to-br from-orange-50 to-[#faf6f2]',
+        backgroundClass: 'bg-white',
         defaultTitle: 'Applicant Portal',
         roleLabel: 'Applicant',
         showBackToAdmin: false,
@@ -160,7 +160,7 @@ const showBackLink = computed(
 
 <template>
     <div
-        class="min-h-screen flex overflow-x-hidden dark:from-gray-950 dark:to-gray-900"
+        class="min-h-screen flex overflow-x-hidden dark:bg-gray-950"
         :class="config.backgroundClass"
     >
         <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
@@ -270,7 +270,7 @@ const showBackLink = computed(
 
             <!-- ── Page content ────────────────────────────────────────────── -->
             <main class="flex-1 p-3 sm:p-6 overflow-y-auto overflow-x-hidden">
-                <div class="w-full rounded-2xl p-4 sm:p-6 bg-white min-h-[calc(100vh-12rem)] shadow-sm border border-gray-200 dark:bg-gray-900 dark:border-gray-800 overflow-x-hidden">
+                <div class="w-full min-h-[calc(100vh-12rem)] overflow-x-hidden">
                     <slot />
                 </div>
             </main>

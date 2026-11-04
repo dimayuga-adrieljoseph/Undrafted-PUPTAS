@@ -1303,7 +1303,7 @@ const closeWaitlistedEmailPreview = () => {
                 <!-- Left Panel: Controls & Filters -->
                 <div class="lg:col-span-2 space-y-6">
                     <!-- Filters card -->
-                    <div class="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-5">
+                    <div class="bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-5">
                         <div class="flex flex-wrap items-center justify-between gap-y-2 mb-3">
                             <span class="text-sm font-semibold text-gray-700 dark:text-gray-300">Filters &amp; Controls</span>
                             <div class="flex items-center gap-2 flex-wrap">
@@ -1324,7 +1324,7 @@ const closeWaitlistedEmailPreview = () => {
                                     v-model="searchTerm"
                                     @input="onSearchInput"
                                     placeholder="Search by name, surname, or email..."
-                                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#9E122C] focus:border-transparent"
+                                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#9E122C] focus:border-transparent"
                                 />
                             </div>
                             <div class="w-full sm:w-1/3">
@@ -1334,7 +1334,7 @@ const closeWaitlistedEmailPreview = () => {
                                     v-model="filterScore"
                                     @input="onScoreInput"
                                     placeholder="Filter by Exact Score"
-                                    class="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#9E122C] focus:border-transparent"
+                                    class="w-full px-3 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white placeholder-gray-400 focus:ring-2 focus:ring-[#9E122C] focus:border-transparent"
                                 />
                             </div>
                         </div>
@@ -1342,17 +1342,17 @@ const closeWaitlistedEmailPreview = () => {
                         <!-- Dropdowns -->
                         <div class="flex gap-3 flex-wrap">
                             <select v-model="filterSchoolYear"
-                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
+                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
                                 <option value="all">All Years</option>
                                 <option v-for="year in schoolYears" :key="year" :value="year">{{ year }}</option>
                             </select>
                             <select v-model="filterBatchNumber"
-                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
+                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
                                 <option value="all">All Batches</option>
                                 <option v-for="batch in batchNumbers" :key="batch" :value="batch">{{ batch }}</option>
                             </select>
                             <select v-model="filterStatus"
-                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
+                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
                                 <option value="all">All Statuses</option>
                                 <option value="1">Qualified</option>
                                 <option value="2">Waitlisted</option>
@@ -1361,7 +1361,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <option value="5">On Probation</option>
                             </select>
                             <select v-model="sortKey"
-                                class="flex-1 min-w-[175px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
+                                class="flex-1 min-w-[175px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
                                 <option value="pupcet_total_score">Sort: PUPCET Score</option>
                                 <option value="surname">Sort: Surname</option>
                                 <option value="first_name">Sort: First Name</option>
@@ -1369,7 +1369,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <option value="school_year">Sort: School Year</option>
                             </select>
                             <select v-model="sortOrder"
-                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl text-sm bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
+                                class="flex-1 min-w-[130px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C]">
                                 <option value="asc">Ascending</option>
                                 <option value="desc">Descending</option>
                             </select>
@@ -1397,7 +1397,7 @@ const closeWaitlistedEmailPreview = () => {
                     </div>
 
                     <!-- Passers Table Card -->
-                    <div class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
+                    <div class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
                         <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
                             <div class="flex flex-wrap items-center justify-between gap-3">
                                 <div class="flex items-center gap-3">
@@ -1448,7 +1448,7 @@ const closeWaitlistedEmailPreview = () => {
                                          </th>
                                      </tr>
                                 </thead>
-                                <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                                <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                                      <!-- Empty State Row -->
                                      <tr v-if="filteredPassers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                                          <td colspan="8" class="px-6 py-12 text-center">
@@ -1540,7 +1540,7 @@ const closeWaitlistedEmailPreview = () => {
                                                  Pending
                                              </span>
                                          </td>
-                                         <td class="px-3 py-3 whitespace-nowrap sticky right-0 bg-white dark:bg-gray-800 group-hover:bg-gray-50 dark:group-hover:bg-gray-900 transition">
+                                         <td class="px-3 py-3 whitespace-nowrap sticky right-0 group-hover:bg-gray-50 dark:group-hover:bg-gray-900 transition">
                                              <div class="flex items-center gap-1">
                                                  <button
                                                      @click.prevent="openEditModal(passer)"
@@ -1622,7 +1622,7 @@ const closeWaitlistedEmailPreview = () => {
                 <!-- Right Panel: Email Template -->
                 <div class="space-y-6">
                     <!-- Template Selection Card -->
-                    <div class="bg-white rounded-2xl shadow-lg p-6 dark:bg-gray-800">
+                    <div class="rounded-2xl shadow-lg p-6 dark:bg-gray-800">
                         <h2 class="text-xl font-semibold text-gray-900 mb-4 dark:text-gray-200">
                             Email Template
                         </h2>
@@ -1848,7 +1848,7 @@ const closeWaitlistedEmailPreview = () => {
                     </div>
 
                     <!-- Statistics Card -->
-                    <div class="bg-white rounded-2xl shadow-lg p-6 dark:bg-gray-800">
+                    <div class="rounded-2xl shadow-lg p-6 dark:bg-gray-800">
                         <h2 class="text-xl font-semibold text-gray-900 mb-4 dark:text-gray-200">
                             Statistics
                         </h2>
@@ -1909,7 +1909,7 @@ const closeWaitlistedEmailPreview = () => {
                 class="fixed inset-0 bg-black bg-opacity-75 flex justify-center items-center p-4 z-50"
                 @click.self="closeWaitlistedEmailPreview"
             >
-                <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800">
+                <div class="rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl dark:bg-gray-800">
                     <div class="flex items-center justify-between p-4 border-b border-gray-200 dark:border-gray-700">
                         <h2 class="text-xl font-bold text-gray-900 dark:text-gray-200">
                             Waitlisted Email Template Preview
@@ -1933,7 +1933,7 @@ const closeWaitlistedEmailPreview = () => {
                         <iframe
                             v-else-if="waitlistedEmailPreviewHtml"
                             :srcdoc="waitlistedEmailPreviewHtml"
-                            class="w-full h-full border-0 bg-white rounded-lg shadow-sm dark:bg-gray-800"
+                            class="w-full h-full border-0 rounded-lg shadow-sm dark:bg-gray-800"
                             style="min-height: 600px;"
                         ></iframe>
                     </div>
@@ -1948,7 +1948,7 @@ const closeWaitlistedEmailPreview = () => {
                 class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center p-4 overflow-auto z-50"
             >
                 <div
-                    class="modal-panel bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] p-6 relative shadow-2xl overflow-y-auto dark:bg-gray-800 transition-[transform,opacity] duration-[250ms] ease-[ease]"
+                    class="modal-panel rounded-2xl max-w-4xl w-full max-h-[90vh] p-6 relative shadow-2xl overflow-y-auto dark:bg-gray-800 transition-[transform,opacity] duration-[250ms] ease-[ease]"
                 >
                     <!-- Loading state while fetching fresh passer data -->
                     <div v-if="loadingEditModal" class="flex flex-col items-center justify-center py-20 gap-4">
@@ -2045,7 +2045,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <label class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-400">Strand</label>
                                 <select
                                     v-model="editingPasser.strand"
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="" disabled>Select Strand</option>
                                     <option value="STEM">STEM</option>
@@ -2074,7 +2074,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="editingPasser.school_year"
                                     required
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="" disabled>Select School Year</option>
                                     <option v-for="sy in academicYearOptions" :key="sy" :value="sy">{{ sy }}</option>
@@ -2087,7 +2087,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="editingPasser.batch_number"
                                     :required="editingPasser.passer_status_id !== '3' && editingPasser.passer_status_id !== '4' && editingPasser.passer_status_id !== 3 && editingPasser.passer_status_id !== 4"
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="">Select Batch</option>
                                     <option value="Batch 1">Batch 1</option>
@@ -2119,7 +2119,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="editingPasser.passer_status_id"
                                     required
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="">Select Status</option>
                                     <option value="1">Qualified</option>
@@ -2162,7 +2162,7 @@ const closeWaitlistedEmailPreview = () => {
                 class="fixed inset-0 bg-black/50 backdrop-blur-sm flex justify-center items-center p-4 overflow-auto z-50"
             >
                 <div
-                    class="modal-panel bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] p-6 relative shadow-2xl overflow-y-auto dark:bg-gray-800 transition-[transform,opacity] duration-[250ms] ease-[ease]"
+                    class="modal-panel rounded-2xl max-w-4xl w-full max-h-[90vh] p-6 relative shadow-2xl overflow-y-auto dark:bg-gray-800 transition-[transform,opacity] duration-[250ms] ease-[ease]"
                 >
                     <div class="flex items-center justify-between mb-6">
                         <h2 class="text-2xl font-bold text-gray-900 dark:text-gray-200">
@@ -2243,7 +2243,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <label class="block text-sm font-medium text-gray-700 mb-2 dark:text-gray-400">Strand</label>
                                 <select
                                     v-model="newPasserData.strand"
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="" disabled>Select Strand</option>
                                     <option value="STEM">STEM</option>
@@ -2271,7 +2271,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="newPasserData.school_year"
                                     required
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="" disabled>Select School Year</option>
                                     <option v-for="sy in academicYearOptions" :key="sy" :value="sy">{{ sy }}</option>
@@ -2284,7 +2284,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="newPasserData.batch_number"
                                     :required="newPasserData.passer_status_id !== '3' && newPasserData.passer_status_id !== '4' && newPasserData.passer_status_id !== 3 && newPasserData.passer_status_id !== 4"
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="">Select Batch</option>
                                     <option value="Batch 1">Batch 1</option>
@@ -2315,7 +2315,7 @@ const closeWaitlistedEmailPreview = () => {
                                 <select
                                     v-model="newPasserData.passer_status_id"
                                     required
-                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
+                                    class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#9E122C] focus:border-[#9E122C] transition dark:border-gray-600 dark:bg-gray-800 dark:text-white"
                                 >
                                     <option value="">Select Status</option>
                                     <option value="1">Qualified</option>
@@ -2356,7 +2356,7 @@ const closeWaitlistedEmailPreview = () => {
                 class="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center p-4 z-50"
                 @click.self="showDeleteConfirm = false"
             >
-                <div class="bg-white dark:bg-gray-800 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+                <div class="rounded-2xl max-w-md w-full p-6 shadow-2xl">
                     <div class="flex items-center gap-3 mb-4">
                         <div class="p-3 bg-red-100 dark:bg-red-900/30 rounded-xl">
                             <svg class="h-6 w-6 text-red-600 dark:text-red-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">

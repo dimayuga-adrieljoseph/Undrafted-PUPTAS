@@ -20,7 +20,7 @@ const closeModal = () => {
     <transition name="fade">
         <div
             v-if="isOpen"
-            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 dark:bg-white"
+            class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50"
         >
             <div class="bg-white rounded-lg shadow-lg w-96 p-6 text-center dark:bg-gray-800">
                 <h3 class="text-lg font-semibold text-gray-900 dark:text-gray-200">

@@ -114,7 +114,7 @@ const totalScopes = computed(() => {
 
             <!-- Stats -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 mb-8">
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">Total Clients</p>
@@ -126,7 +126,7 @@ const totalScopes = computed(() => {
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">Active Clients</p>
@@ -138,7 +138,7 @@ const totalScopes = computed(() => {
                     </div>
                 </div>
 
-                <div class="bg-white dark:bg-gray-800 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
+                <div class="bg-white dark:bg-gray-900 rounded-xl p-6 shadow-lg border border-gray-200 dark:border-gray-700 hover:shadow-xl transition-all duration-300">
                     <div class="flex items-start justify-between">
                         <div>
                             <p class="text-gray-600 dark:text-gray-400 text-sm font-medium mb-2">Scope Types Used</p>
@@ -165,7 +165,7 @@ const totalScopes = computed(() => {
             </div>
 
             <!-- Empty State -->
-            <div v-if="clients.length === 0" class="text-center py-20 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
+            <div v-if="clients.length === 0" class="text-center py-20 rounded-xl border border-gray-200 dark:border-gray-700">
                 <div class="inline-flex p-4 rounded-full bg-gray-100 dark:bg-gray-700 mb-4">
                     <FontAwesomeIcon icon="shield-alt" class="w-10 h-10 text-gray-400 dark:text-gray-500" />
                 </div>
@@ -188,7 +188,7 @@ const totalScopes = computed(() => {
                     v-for="client in clients"
                     :key="client.id"
                     :class="[
-                        'bg-white dark:bg-gray-800 rounded-xl shadow-sm border transition-all duration-300',
+                        'rounded-xl shadow-sm border transition-all duration-300',
                         client.revoked
                             ? 'border-red-200 dark:border-red-900/50 opacity-70'
                             : 'border-gray-200 dark:border-gray-700 hover:shadow-lg hover:-translate-y-0.5'

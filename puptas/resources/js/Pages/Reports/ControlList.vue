@@ -71,7 +71,7 @@ const downloadControlList = () => {
         <PageContainer>
             <h1 class="text-2xl font-semibold text-gray-800 dark:text-gray-100 mb-6">Control List Export</h1>
 
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow p-6 border border-gray-200 dark:border-gray-700 mb-6">
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow p-6 border border-gray-200 dark:border-gray-700 mb-6">
                 <p class="text-gray-600 dark:text-gray-300 mb-4">
                     Export the Control List for Interview and Submission of Entrance Credentials for a specific program and academic year.
                 </p>
@@ -100,7 +100,7 @@ const downloadControlList = () => {
             </div>
 
             <!-- Preview Table Area -->
-            <div class="bg-white dark:bg-gray-800 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden mt-6">
+            <div class="bg-white dark:bg-gray-900 rounded-xl shadow border border-gray-200 dark:border-gray-700 overflow-hidden mt-6">
                 
                 <!-- Table Content -->
                 <div class="p-6 border-b border-gray-200 dark:border-gray-700 flex justify-between items-center">

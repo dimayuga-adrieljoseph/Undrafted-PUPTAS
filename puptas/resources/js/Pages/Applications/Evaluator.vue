@@ -641,7 +641,7 @@ const clearFilters = () => {
         </div>
 
         <!-- Filters & Controls card -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
+        <div class="rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-y-2 mb-4">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-200">Filters &amp; Controls</h2>
                 <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium dark:bg-gray-700 dark:text-gray-300">
@@ -658,7 +658,7 @@ const clearFilters = () => {
                     v-model="searchQuery"
                     type="text"
                     placeholder="Search by name..."
-                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                 />
             </div>
 
@@ -667,7 +667,7 @@ const clearFilters = () => {
                 <!-- Status filter -->
                 <select
                     v-model="evaluationStatusFilter"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="">All Status</option>
                     <option value="for_evaluation">For Evaluation</option>
@@ -681,7 +681,7 @@ const clearFilters = () => {
                 <!-- Sort key -->
                 <select
                     v-model="sortKey"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="lastname">Sort: Last Name</option>
                     <option value="firstname">Sort: First Name</option>
@@ -719,7 +719,7 @@ const clearFilters = () => {
         <div v-else-if="errorMessage" class="py-8 text-center text-red-600 dark:text-red-400">Error: {{ errorMessage }}</div>
 
         <!-- Table card -->
-        <div v-else class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
+        <div v-else class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
 
             <!-- Table card header -->
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -761,7 +761,7 @@ const clearFilters = () => {
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                         <!-- Empty state -->
                         <tr v-if="paginatedUsers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                             <td colspan="3" class="px-6 py-12 text-center">
@@ -1078,7 +1078,7 @@ const clearFilters = () => {
                             <div v-if="selectedUser.qualified_programs && selectedUser.qualified_programs.length > 0" class="mt-6">
                                 <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Qualified Programs</h4>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div v-for="prog in selectedUser.qualified_programs" :key="prog.id" class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-green-200 dark:border-green-800/60">
+                                    <div v-for="prog in selectedUser.qualified_programs" :key="prog.id" class="p-4 rounded-xl border border-green-200 dark:border-green-800/60">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
@@ -1126,7 +1126,7 @@ const clearFilters = () => {
                             <div v-if="selectedUser.unqualified_programs && selectedUser.unqualified_programs.length > 0" class="mt-6">
                                 <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Not Qualified Programs</h4>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div v-for="prog in selectedUser.unqualified_programs" :key="prog.id" class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800/60 opacity-90">
+                                    <div v-for="prog in selectedUser.unqualified_programs" :key="prog.id" class="p-4 rounded-xl border border-red-200 dark:border-red-800/60 opacity-90">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
@@ -1283,7 +1283,7 @@ const clearFilters = () => {
                                         </div>
                                         <div class="flex items-center gap-2 mb-3 px-1">
                                             <input type="checkbox" id="promissoryNote" v-model="requiresPromissoryNote" 
-                                                class="w-4 h-4 text-red-600 bg-white border-gray-300 rounded focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600" />
+                                                class="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600" />
                                             <label for="promissoryNote" class="text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Require Promissory Note
                                             </label>

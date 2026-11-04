@@ -245,7 +245,7 @@ function formatDate(dateString) {
     </div>
 
     <!-- Operation Summary Header -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
+    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 p-6 mb-6">
       <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-4">
         <div class="flex items-center space-x-3">
           <h1 class="text-2xl font-bold text-gray-900 dark:text-white">Operation Details</h1>
@@ -288,7 +288,7 @@ function formatDate(dateString) {
     </div>
 
     <!-- Filters, Search, and Retry Actions -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
       <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <!-- Left: Filter & Search -->

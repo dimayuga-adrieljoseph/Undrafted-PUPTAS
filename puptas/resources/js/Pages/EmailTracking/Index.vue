@@ -135,7 +135,7 @@ const getPageUrl = (page) => {
     </div>
 
     <!-- Table Card -->
-    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
+    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-lg border border-gray-200 dark:border-gray-700 overflow-hidden">
       <!-- Desktop Table -->
       <div class="overflow-x-auto">
         <table v-if="operations.data.length" class="w-full text-sm">
