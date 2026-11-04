@@ -17,6 +17,12 @@ const isAnalyzing = ref(false);
 const summary = ref('');
 const error = ref('');
 
+// Tracking: ID and latency of the most recently generated analysis
+const currentHistoryId = ref(null);
+const currentLatencyMs = ref(null);
+const currentFeedback = ref(null); // 'positive' | 'negative' | null
+const isSubmittingFeedback = ref(false);
+
 const historyList = ref([]);
 const isLoadingHistory = ref(false);
 
@@ -27,7 +33,10 @@ watch(() => props.show, (newVal) => {
         summary.value = '';
         error.value = '';
         activeTab.value = 'new';
-        
+        currentHistoryId.value = null;
+        currentLatencyMs.value = null;
+        currentFeedback.value = null;
+
         const today = new Date().toISOString().split('T')[0];
         startDate.value = today;
         endDate.value = today;
@@ -76,14 +85,22 @@ const analyzeLogs = async () => {
     isAnalyzing.value = true;
     error.value = '';
     summary.value = '';
+    currentHistoryId.value = null;
+    currentLatencyMs.value = null;
+    currentFeedback.value = null;
 
     try {
         const response = await axios.post(route('audit-logs.analyze'), {
             start_date: startDate.value,
             end_date: endDate.value
         });
-        
+
         summary.value = marked(response.data.summary || 'No summary returned.');
+
+        // Store tracking data returned by the backend
+        currentHistoryId.value = response.data.history_id ?? null;
+        currentLatencyMs.value = response.data.latency_ms ?? null;
+
         fetchHistory(); // Refresh history
     } catch (err) {
         console.error('AI Analysis Error:', err);
@@ -93,11 +110,30 @@ const analyzeLogs = async () => {
     }
 };
 
+const submitFeedback = async (value) => {
+    if (!currentHistoryId.value || isSubmittingFeedback.value) return;
+    isSubmittingFeedback.value = true;
+    try {
+        await axios.post(route('audit-logs.history.feedback', currentHistoryId.value), {
+            feedback: value,
+        });
+        currentFeedback.value = value;
+        fetchHistory();
+    } catch (err) {
+        console.error('Failed to submit feedback', err);
+    } finally {
+        isSubmittingFeedback.value = false;
+    }
+};
+
 const viewHistoryItem = (item) => {
     summary.value = marked(item.summary);
     startDate.value = item.start_date;
     endDate.value = item.end_date;
-    activeTab.value = 'new'; // Switch to view mode effectively
+    currentHistoryId.value = item.id;
+    currentLatencyMs.value = item.latency_ms ?? null;
+    currentFeedback.value = item.feedback ?? null;
+    activeTab.value = 'new';
 };
 
 const deleteHistoryItem = async (id) => {
@@ -112,6 +148,11 @@ const deleteHistoryItem = async (id) => {
 
 const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString();
+};
+
+const formatLatency = (ms) => {
+    if (ms == null) return null;
+    return ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms';
 };
 </script>
 
@@ -140,7 +181,7 @@ const formatDate = (dateString) => {
                 leave-from-class="opacity-100 translate-y-0 sm:scale-100"
                 leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-                <div v-if="show" class="inline-block align-bottom bg-white dark:bg-gray-800 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-gray-200 dark:border-gray-700">
+                <div v-if="show" class="bg-white dark:bg-gray-900 inline-block align-bottom rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full border border-gray-200 dark:border-gray-700">
                     
                     <div class="bg-[#9E122C] px-6 py-4">
                         <div class="flex items-center justify-between">
@@ -226,8 +267,60 @@ const formatDate = (dateString) => {
                                 </div>
 
                                 <!-- Content -->
-                                <div v-if="summary" class="p-6 prose prose-red dark:prose-invert max-w-none max-h-[500px] overflow-y-auto simple-scrollbar">
-                                    <div v-html="summary"></div>
+                                <div v-if="summary" class="flex flex-col">
+                                    <div class="p-6 prose prose-red dark:prose-invert max-w-none max-h-[500px] overflow-y-auto simple-scrollbar">
+                                        <div v-html="summary"></div>
+                                    </div>
+
+                                    <!-- Latency badge + feedback buttons -->
+                                    <div class="px-6 py-3 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gray-50/60 dark:bg-gray-900/40">
+                                        <!-- Latency pill -->
+                                        <div v-if="currentLatencyMs != null" class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400">
+                                            <svg class="w-3.5 h-3.5 text-sky-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            DeepSeek responded in
+                                            <span class="font-semibold text-sky-600 dark:text-sky-400">{{ formatLatency(currentLatencyMs) }}</span>
+                                        </div>
+                                        <div v-else class="text-xs text-gray-400 dark:text-gray-600 italic">Latency not recorded</div>
+
+                                        <!-- Feedback buttons -->
+                                        <div class="flex items-center gap-2 shrink-0">
+                                            <span class="text-xs text-gray-500 dark:text-gray-400">Was this summary useful?</span>
+                                            <button
+                                                @click="submitFeedback('positive')"
+                                                :disabled="isSubmittingFeedback || currentFeedback != null"
+                                                :class="[
+                                                    'flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition',
+                                                    currentFeedback === 'positive'
+                                                        ? 'bg-green-100 border-green-300 text-green-700 dark:bg-green-900/30 dark:border-green-700 dark:text-green-300 cursor-default'
+                                                        : 'border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-green-400 hover:text-green-600 hover:bg-green-50 dark:hover:bg-green-900/10 disabled:opacity-40 disabled:cursor-not-allowed'
+                                                ]"
+                                                :aria-label="currentFeedback === 'positive' ? 'You rated this useful' : 'Mark as useful'"
+                                            >
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/>
+                                                </svg>
+                                                Yes
+                                            </button>
+                                            <button
+                                                @click="submitFeedback('negative')"
+                                                :disabled="isSubmittingFeedback || currentFeedback != null"
+                                                :class="[
+                                                    'flex items-center gap-1 px-2.5 py-1 rounded-lg border text-xs font-medium transition',
+                                                    currentFeedback === 'negative'
+                                                        ? 'bg-red-100 border-red-300 text-red-700 dark:bg-red-900/30 dark:border-red-700 dark:text-red-300 cursor-default'
+                                                        : 'border-gray-200 dark:border-gray-600 text-gray-500 dark:text-gray-400 hover:border-red-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/10 disabled:opacity-40 disabled:cursor-not-allowed'
+                                                ]"
+                                                :aria-label="currentFeedback === 'negative' ? 'You rated this not useful' : 'Mark as not useful'"
+                                            >
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018c.163 0 .326.02.485.06L17 4m-7 10v2a2 2 0 002 2h.095c.5 0 .905-.405.905-.905 0-.714.211-1.412.608-2.006L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"/>
+                                                </svg>
+                                                No
+                                            </button>
+                                        </div>
+                                    </div>
                                 </div>
                                 
                                 <div v-else-if="!isAnalyzing" class="h-full min-h-[200px] flex flex-col items-center justify-center text-gray-400 dark:text-gray-500 p-6 text-center">
@@ -248,7 +341,7 @@ const formatDate = (dateString) => {
                                     <p>No analytics history found.</p>
                                 </div>
                                 <div v-else class="space-y-4">
-                                    <div v-for="item in historyList" :key="item.id" class="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow transition-shadow">
+                                    <div v-for="item in historyList" :key="item.id" class="border border-gray-200 dark:border-gray-700 rounded-lg p-4 shadow-sm hover:shadow transition-shadow">
                                         <div class="flex justify-between items-start mb-2">
                                             <div>
                                                 <h5 class="font-semibold text-gray-900 dark:text-white">Analysis: {{ formatDate(item.start_date) }} to {{ formatDate(item.end_date) }}</h5>
@@ -263,6 +356,22 @@ const formatDate = (dateString) => {
                                                 </button>
                                             </div>
                                         </div>
+                                        <!-- Inline metric pills per history item -->
+                                        <div class="flex flex-wrap gap-2 mt-1">
+                                            <span v-if="item.latency_ms != null" class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-300 border border-sky-100 dark:border-sky-800/40">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                {{ formatLatency(item.latency_ms) }}
+                                            </span>
+                                            <span v-if="item.feedback === 'positive'" class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-300 border border-green-100 dark:border-green-800/40">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5"/></svg>
+                                                Useful
+                                            </span>
+                                            <span v-else-if="item.feedback === 'negative'" class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-300 border border-red-100 dark:border-red-800/40">
+                                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14H5.236a2 2 0 01-1.789-2.894l3.5-7A2 2 0 018.736 3h4.018c.163 0 .326.02.485.06L17 4m-7 10v2a2 2 0 002 2h.095c.5 0 .905-.405.905-.905 0-.714.211-1.412.608-2.006L17 13V4m-7 10h2m5-10h2a2 2 0 012 2v6a2 2 0 01-2 2h-2.5"/></svg>
+                                                Not useful
+                                            </span>
+                                            <span v-else class="text-[11px] text-gray-400 dark:text-gray-600 italic">No feedback</span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -270,7 +379,7 @@ const formatDate = (dateString) => {
                     </div>
                     
                     <div class="bg-gray-50 dark:bg-gray-800/80 px-6 py-4 flex justify-end rounded-b-2xl border-t border-gray-200 dark:border-gray-700">
-                        <button type="button" class="px-4 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none" @click="close">
+                        <button type="button" class="px-4 py-2 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors focus:outline-none" @click="close">
                             Close
                         </button>
                     </div>

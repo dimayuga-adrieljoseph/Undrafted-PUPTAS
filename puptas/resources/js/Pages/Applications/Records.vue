@@ -1,6 +1,8 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
 import { Head } from "@inertiajs/vue3";
+import EnrollmentReasonModal from "@/Components/EnrollmentReasonModal.vue";
+import ChangesConfirmationModal from "@/Components/ChangesConfirmationModal.vue";
 
 import {
     Chart as ChartJS,
@@ -66,12 +68,16 @@ const selectedProgramId = ref("");
 const snackbar = ref({
     visible: false,
     message: "",
+    type: "info",
 });
 
-const showSnackbar = (msg, duration = 3000) => {
+let snackbarTimer = null;
+const showSnackbar = (msg, type = "info", duration = 5000) => {
+    clearTimeout(snackbarTimer);
     snackbar.value.message = msg;
+    snackbar.value.type = type;
     snackbar.value.visible = true;
-    setTimeout(() => {
+    snackbarTimer = setTimeout(() => {
         snackbar.value.visible = false;
     }, duration);
 };
@@ -196,6 +202,7 @@ onMounted(() => {
     fetchPrograms();
     document.addEventListener('click', handleOutsideClick);
     autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+    window.Echo?.private('applicant-queue.records').listen('ApplicantQueueUpdated', () => fetchUsers());
 });
 
 onBeforeUnmount(() => {
@@ -204,6 +211,7 @@ onBeforeUnmount(() => {
         clearInterval(autoRefreshTimer.value);
         autoRefreshTimer.value = null;
     }
+    window.Echo?.leave('applicant-queue.records');
 });
 
 const filteredUsers = computed(() => {
@@ -386,52 +394,171 @@ const formatStage = (stage) => {
     return stage.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 };
 
-const acceptApplication = async () => {
+// Reason Modal for Tag / Untag
+const showReasonModal = ref(false);
+const reasonModalAction = ref('tag');
+const isReasonSubmitting = ref(false);
+const reasonErrorMessage = ref('');
+
+// ── Start Review (records stage) ───────────────────────────────────────────
+const isStartingReview   = ref(false);
+const isCancellingReview = ref(false);
+const showCancelReviewModal = ref(false);
+
+const hasStartedReview = computed(() => {
+    if (!selectedUser.value?.application?.processes) return false;
+    const p = selectedUser.value.application.processes.find(x => x.stage === 'records');
+    return p && !!p.started_at;
+});
+
+const reviewStartTime = computed(() => {
+    const p = selectedUser.value?.application?.processes?.find(x => x.stage === 'records');
+    return p?.started_at || null;
+});
+
+const isEnrollmentCompleted = computed(() =>
+    selectedUser.value?.application?.enrollment_status === 'officially_enrolled'
+);
+
+const startReview = async () => {
+    if (!selectedUser.value?.id) return;
+    isStartingReview.value = true;
     try {
-        const response = await axios.post(`${props.baseUrl}/tag/${selectedUser.value.id}`);
-        showSnackbar("Tagged as Enrolled.");
-
-        // Update the selected user's enrollment status immediately in the UI
-        if (selectedUser.value?.application) {
-            selectedUser.value.application.enrollment_status = response.data.enrollment_status || 'officially_enrolled';
-            selectedUser.value.enrollment_status = response.data.enrollment_status || 'officially_enrolled';
-        }
-
-        // Also update in the users list
-        const idx = users.value.findIndex(u => u.id === selectedUser.value.id);
+        const res = await axios.post(`${props.baseUrl}/start-review/${selectedUser.value.id}`);
+        const processes = selectedUser.value.application.processes || [];
+        const idx = processes.findIndex(p => p.stage === 'records');
         if (idx !== -1) {
-            users.value[idx] = {
-                ...users.value[idx],
-                enrollment_status: response.data.enrollment_status || 'officially_enrolled',
+            selectedUser.value = {
+                ...selectedUser.value,
                 application: {
-                    ...users.value[idx].application,
-                    enrollment_status: response.data.enrollment_status || 'officially_enrolled',
-                }
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: res.data.started_at } : p),
+                },
             };
+        } else {
+            await selectUser(selectedUser.value);
         }
-
-        await fetchUsers();
     } catch (e) {
-        console.error("Accept failed:", e);
-        const msg =
-            e.response?.data?.message ||
-            "Failed to accept application due to an unexpected error.";
-        showSnackbar(msg);
+        if (e.response?.status === 409) {
+            await selectUser(selectedUser.value);
+        } else {
+            console.error('Failed to start review:', e);
+        }
+    } finally {
+        isStartingReview.value = false;
     }
 };
 
-const untagApplication = async () => {
+const cancelRecordsReview = () => { showCancelReviewModal.value = true; };
+
+const confirmCancelReview = async () => {
+    if (!selectedUser.value?.id) return;
+    isCancellingReview.value = true;
     try {
-        await axios.post(`${props.baseUrl}/untag/${selectedUser.value.id}`);
-        showSnackbar("Reverted to temporary enrolled.");
-        selectedUser.value = null;
-        await fetchUsers();
+        await axios.post(`${props.baseUrl}/cancel-review/${selectedUser.value.id}`);
+        const processes = selectedUser.value.application.processes || [];
+        const idx = processes.findIndex(p => p.stage === 'records');
+        if (idx !== -1) {
+            selectedUser.value = {
+                ...selectedUser.value,
+                application: {
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: null, reviewed_by: null } : p),
+                },
+            };
+        }
+        showCancelReviewModal.value = false;
     } catch (e) {
-        console.error("Revert failed:", e);
-        const msg =
-            e.response?.data?.message ||
-            "Failed to revert application due to an unexpected error.";
-        showSnackbar(msg);
+        console.error('Failed to cancel review:', e);
+    } finally {
+        isCancellingReview.value = false;
+    }
+};
+
+const openTagModal = () => {
+    reasonModalAction.value = 'tag';
+    reasonErrorMessage.value = '';
+    showReasonModal.value = true;
+};
+
+const openUntagModal = () => {
+    reasonModalAction.value = 'untag';
+    reasonErrorMessage.value = '';
+    showReasonModal.value = true;
+};
+
+const handleReasonConfirm = async (reason) => {
+    if (!selectedUser.value?.id) return;
+    isReasonSubmitting.value = true;
+    reasonErrorMessage.value = '';
+
+    if (reasonModalAction.value === 'tag') {
+        try {
+            const response = await axios.post(`${props.baseUrl}/tag/${selectedUser.value.id}`, { reason });
+            showSnackbar("Tagged as Enrolled.");
+            showReasonModal.value = false;
+
+            // Update the selected user's enrollment status immediately in the UI
+            if (selectedUser.value?.application) {
+                selectedUser.value.application.enrollment_status = response.data.enrollment_status || 'officially_enrolled';
+                selectedUser.value.enrollment_status = response.data.enrollment_status || 'officially_enrolled';
+            }
+
+            // Also update in the users list
+            const idx = users.value.findIndex(u => u.id === selectedUser.value.id);
+            if (idx !== -1) {
+                users.value[idx] = {
+                    ...users.value[idx],
+                    enrollment_status: response.data.enrollment_status || 'officially_enrolled',
+                    application: {
+                        ...users.value[idx].application,
+                        enrollment_status: response.data.enrollment_status || 'officially_enrolled',
+                    }
+                };
+            }
+
+            await fetchUsers();
+        } catch (e) {
+            console.error("Tag failed:", e);
+            const msg = e.response?.data?.message ||
+                e.response?.data?.errors?.reason?.[0] ||
+                "Failed to tag application due to an unexpected error.";
+            reasonErrorMessage.value = msg;
+            showSnackbar(msg, "error");
+            if ([400, 409, 422].includes(e.response?.status)) {
+                showReasonModal.value = false;
+                await fetchUsers();
+                if (selectedUser.value?.id) {
+                    await selectUser({ id: selectedUser.value.id, ...selectedUser.value });
+                }
+            }
+        } finally {
+            isReasonSubmitting.value = false;
+        }
+    } else {
+        try {
+            await axios.post(`${props.baseUrl}/untag/${selectedUser.value.id}`, { reason });
+            showSnackbar("Reverted to temporary enrolled.");
+            showReasonModal.value = false;
+            selectedUser.value = null;
+            await fetchUsers();
+        } catch (e) {
+            console.error("Untag failed:", e);
+            const msg = e.response?.data?.message ||
+                e.response?.data?.errors?.reason?.[0] ||
+                "Failed to untag application due to an unexpected error.";
+            reasonErrorMessage.value = msg;
+            showSnackbar(msg, "error");
+            if ([400, 409, 422].includes(e.response?.status)) {
+                showReasonModal.value = false;
+                await fetchUsers();
+                if (selectedUser.value?.id) {
+                    await selectUser({ id: selectedUser.value.id, ...selectedUser.value });
+                }
+            }
+        } finally {
+            isReasonSubmitting.value = false;
+        }
     }
 };
 
@@ -450,11 +577,15 @@ const transferApplication = async () => {
     } catch (e) {
         console.error("Transfer failed", e);
 
-        // ✅ Fix: use `e` not `error`
-        if (e.response?.data?.message) {
-            showSnackbar(e.response.data.message); // ✅ show server message
-        } else {
-            showSnackbar("Transfer failed due to an unexpected error.");
+        const msg = e.response?.data?.message ||
+            e.response?.data?.errors?.program_id?.[0] ||
+            "Transfer failed due to an unexpected error.";
+        showSnackbar(msg, "error");
+        if ([400, 409, 422].includes(e.response?.status)) {
+            await fetchUsers();
+            if (selectedUser.value?.id) {
+                await selectUser({ id: selectedUser.value.id, ...selectedUser.value });
+            }
         }
     }
 };
@@ -516,7 +647,7 @@ const clearFilters = () => {
         </div>
 
         <!-- Filters & Controls card -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
+        <div class="rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-y-2 mb-4">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-200">Filters &amp; Controls</h2>
                 <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium dark:bg-gray-700 dark:text-gray-300">
@@ -533,7 +664,7 @@ const clearFilters = () => {
                     v-model="searchQuery"
                     type="text"
                     placeholder="Search by name..."
-                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                 />
             </div>
 
@@ -542,7 +673,7 @@ const clearFilters = () => {
                 <!-- Status filter -->
                 <select
                     v-model="statusFilter"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="">All Status</option>
                     <option value="for_records">In Progress</option>
@@ -552,7 +683,7 @@ const clearFilters = () => {
                 <!-- Sort key -->
                 <select
                     v-model="sortKey"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="lastname">Sort: Last Name</option>
                     <option value="firstname">Sort: First Name</option>
@@ -590,7 +721,7 @@ const clearFilters = () => {
         <div v-else-if="errorMessage" class="py-8 text-center text-red-600 dark:text-red-400">Error: {{ errorMessage }}</div>
 
         <!-- Table card -->
-        <div v-else class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
+        <div v-else class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
 
             <!-- Table card header -->
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -636,7 +767,7 @@ const clearFilters = () => {
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                         <!-- Empty state -->
                         <tr v-if="paginatedUsers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                             <td colspan="3" class="px-6 py-12 text-center">
@@ -864,16 +995,45 @@ const clearFilters = () => {
                                 <!-- Enrollment Actions -->
                                 <div class="p-4 bg-gray-50 dark:bg-gray-800/50 rounded-xl">
                                     <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Enrollment Actions</h4>
+
+                                    <!-- Start Review gate -->
+                                    <div v-if="!isEnrollmentCompleted" class="mb-3">
+                                        <div v-if="!hasStartedReview">
+                                            <button
+                                                @click="startReview"
+                                                :disabled="isStartingReview"
+                                                class="w-full px-4 py-2.5 bg-[#9E122C] hover:bg-[#800918] text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2 disabled:opacity-50"
+                                            >
+                                                <svg v-if="isStartingReview" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                                </svg>
+                                                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                                {{ isStartingReview ? 'Starting...' : 'Start Review' }}
+                                            </button>
+                                        </div>
+                                        <div v-else class="flex items-center justify-between p-3 bg-blue-50 dark:bg-blue-900/20 text-blue-700 dark:text-blue-300 rounded-lg text-sm border border-blue-200 dark:border-blue-800">
+                                            <div class="flex items-center gap-2">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                                                Review in progress since {{ new Date(reviewStartTime).toLocaleTimeString() }}
+                                            </div>
+                                            <button @click="cancelRecordsReview" :disabled="isCancellingReview" class="text-xs font-semibold hover:underline text-red-600 dark:text-red-400 disabled:opacity-50">
+                                                {{ isCancellingReview ? 'Cancelling...' : 'Cancel' }}
+                                            </button>
+                                        </div>
+                                    </div>
+
                                     <div class="flex gap-2">
                                         <button
-                                            v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled'"
-                                            @click="acceptApplication"
+                                            v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled' && hasStartedReview"
+                                            @click="openTagModal"
                                             class="flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
                                             Tag: Enrolled
                                         </button>
                                         <button
-                                            @click="untagApplication"
+                                            v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled'"
+                                            @click="openUntagModal"
                                             class="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
                                             Untag
@@ -909,14 +1069,17 @@ const clearFilters = () => {
             </div>
         </transition>
         <!-- Snackbar -->
-        <transition name="fade">
-            <div
-                v-if="snackbar.visible"
-                class="fixed bottom-4 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded shadow-lg z-50 dark:text-gray-900"
-            >
-                {{ snackbar.message }}
-            </div>
-        </transition>
+        <Teleport to="body">
+            <transition name="fade">
+                <div
+                    v-if="snackbar.visible"
+                    class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-5 py-3 rounded-xl shadow-2xl z-[99999] text-white font-medium text-sm pointer-events-auto"
+                    :class="snackbar.type === 'error' ? 'bg-red-600 dark:bg-red-700' : 'bg-gray-900 dark:bg-gray-800'"
+                >
+                    {{ snackbar.message }}
+                </div>
+            </transition>
+        </Teleport>
 
         <!-- Document Image Viewer (zoom / pan / fit-to-viewport) -->
         <ImageViewer
@@ -924,6 +1087,31 @@ const clearFilters = () => {
             :src="previewImage"
             :alt="previewAlt"
             @close="closeImageModal"
+        />
+
+        <!-- Reason Modal for Tag / Untag Enrollment -->
+        <EnrollmentReasonModal
+            :show="showReasonModal"
+            :action-type="reasonModalAction"
+            :applicant-name="selectedUser ? `${selectedUser.firstname || ''} ${selectedUser.lastname || ''}`.trim() : 'Applicant'"
+            :loading="isReasonSubmitting"
+            :error-message="reasonErrorMessage"
+            @close="showReasonModal = false"
+            @confirm="handleReasonConfirm"
+        />
+
+        <!-- Cancel Review Confirmation Modal -->
+        <ChangesConfirmationModal
+            :show="showCancelReviewModal"
+            title="Cancel Review?"
+            subtitle="This will clear the review start time. The applicant will remain in your queue."
+            confirm-text="Yes, Cancel"
+            cancel-text="Keep Reviewing"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isCancellingReview"
+            @confirm="confirmCancelReview"
+            @cancel="showCancelReviewModal = false"
         />
     </RecordStaffLayout>
 </template>

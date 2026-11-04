@@ -216,11 +216,22 @@ onMounted(() => {
     fetchUsers();
     document.addEventListener('click', handleOutsideClick);
     autoRefreshTimer.value = setInterval(refreshApplicants, POLL_INTERVAL_MS);
+
+    if (window.Echo && page.props.auth?.user) {
+        const stage = page.props.stage || (page.props.auth.user.role_id === 3 ? 'document_evaluator' : 'grade_evaluator');
+        window.Echo.private(`applicant-queue.${stage}`)
+            .listen('ApplicantQueueUpdated', () => { fetchUsers(); });
+    }
 });
 
 onBeforeUnmount(() => {
     document.removeEventListener('click', handleOutsideClick);
     if (autoRefreshTimer.value) { clearInterval(autoRefreshTimer.value); autoRefreshTimer.value = null; }
+
+    if (window.Echo && page.props.auth?.user) {
+        const stage = page.props.stage || (page.props.auth.user.role_id === 3 ? 'document_evaluator' : 'grade_evaluator');
+        window.Echo?.leave(`applicant-queue.${stage}`);
+    }
 });
 
 const filteredUsers = computed(() => {
@@ -341,7 +352,8 @@ const startReview = async () => {
                     },
                     grades: userData.grades || null,
                 };
-                showToast("Review was already started.", "success");
+                await fetchUsers();
+                showToast(error.response?.data?.message || "Review was already started.", "error");
             } catch (refetchErr) {
                 console.error("Refetch failed:", refetchErr);
             }
@@ -382,7 +394,19 @@ const confirmCancelReview = async () => {
         showToast("Review cancelled.", "info");
         showCancelModal.value = false;
     } catch (error) {
-        showToast(error.response?.data?.message || "Failed to cancel review.", "error");
+        const msg = error.response?.data?.message || "Failed to cancel review.";
+        showToast(msg, "error");
+        if ([400, 409, 422].includes(error.response?.status)) {
+            await fetchUsers();
+            if (selectedUser.value?.id) {
+                const updatedUser = users.value.find(u => u.id === selectedUser.value.id);
+                if (updatedUser) {
+                    await selectUser(updatedUser);
+                } else {
+                    closeUserCard();
+                }
+            }
+        }
     } finally {
         isCancellingReview.value = false;
     }
@@ -483,8 +507,20 @@ const submitFlag = async () => {
     } catch (error) {
         console.error(error);
         showFlagModal.value = false;
-        const msg = error.response?.data?.message || error.response?.data?.errors?.note?.[0];
-        evaluationError.value = msg || "Action failed. Please try again.";
+        const msg = error.response?.data?.message || error.response?.data?.errors?.note?.[0] || "Action failed. Please try again.";
+        evaluationError.value = msg;
+        showToast(msg, "error");
+        if ([400, 409, 422].includes(error.response?.status)) {
+            await fetchUsers();
+            if (selectedUser.value?.id) {
+                const updatedUser = users.value.find(u => u.id === selectedUser.value.id);
+                if (updatedUser) {
+                    await selectUser(updatedUser);
+                } else {
+                    closeUserCard();
+                }
+            }
+        }
     } finally {
         isSubmitting.value = false;
     }
@@ -530,7 +566,23 @@ const submitPass = async () => {
         console.error("Error passing application:", error);
         showPassModal.value = false;
         const msg = error.response?.data?.message || "Failed to pass application.";
+        evaluationError.value = msg;
         showToast(msg, "error");
+        if ([400, 409, 422].includes(error.response?.status)) {
+            try {
+                await fetchUsers();
+                if (selectedUser.value?.id) {
+                    const updatedUser = users.value.find(u => u.id === selectedUser.value.id);
+                    if (updatedUser) {
+                        await selectUser(updatedUser);
+                    } else {
+                        closeUserCard();
+                    }
+                }
+            } catch (refreshErr) {
+                console.error("Refresh failed:", refreshErr);
+            }
+        }
     } finally {
         isSubmitting.value = false;
     }
@@ -552,7 +604,7 @@ const showToast = (message, type = 'success') => {
     toastVisible.value = true;
     toastTimeout = setTimeout(() => {
         toastVisible.value = false;
-    }, 3000);
+    }, 5000);
 };
 
 const totalPages = computed(() => Math.ceil(filteredUsers.value.length / itemsPerPage));
@@ -589,7 +641,7 @@ const clearFilters = () => {
         </div>
 
         <!-- Filters & Controls card -->
-        <div class="bg-white rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
+        <div class="rounded-2xl shadow-lg p-6 mb-6 dark:bg-gray-800">
             <div class="flex flex-wrap items-center justify-between gap-y-2 mb-4">
                 <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-200">Filters &amp; Controls</h2>
                 <span class="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm font-medium dark:bg-gray-700 dark:text-gray-300">
@@ -606,7 +658,7 @@ const clearFilters = () => {
                     v-model="searchQuery"
                     type="text"
                     placeholder="Search by name..."
-                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                 />
             </div>
 
@@ -615,7 +667,7 @@ const clearFilters = () => {
                 <!-- Status filter -->
                 <select
                     v-model="evaluationStatusFilter"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="">All Status</option>
                     <option value="for_evaluation">For Evaluation</option>
@@ -629,7 +681,7 @@ const clearFilters = () => {
                 <!-- Sort key -->
                 <select
                     v-model="sortKey"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="lastname">Sort: Last Name</option>
                     <option value="firstname">Sort: First Name</option>
@@ -667,7 +719,7 @@ const clearFilters = () => {
         <div v-else-if="errorMessage" class="py-8 text-center text-red-600 dark:text-red-400">Error: {{ errorMessage }}</div>
 
         <!-- Table card -->
-        <div v-else class="bg-white rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
+        <div v-else class="rounded-2xl shadow-lg overflow-hidden dark:bg-gray-800">
 
             <!-- Table card header -->
             <div class="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -709,7 +761,7 @@ const clearFilters = () => {
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                         <!-- Empty state -->
                         <tr v-if="paginatedUsers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                             <td colspan="3" class="px-6 py-12 text-center">
@@ -1026,7 +1078,7 @@ const clearFilters = () => {
                             <div v-if="selectedUser.qualified_programs && selectedUser.qualified_programs.length > 0" class="mt-6">
                                 <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Qualified Programs</h4>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div v-for="prog in selectedUser.qualified_programs" :key="prog.id" class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-green-200 dark:border-green-800/60">
+                                    <div v-for="prog in selectedUser.qualified_programs" :key="prog.id" class="p-4 rounded-xl border border-green-200 dark:border-green-800/60">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
@@ -1074,7 +1126,7 @@ const clearFilters = () => {
                             <div v-if="selectedUser.unqualified_programs && selectedUser.unqualified_programs.length > 0" class="mt-6">
                                 <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide mb-3">Not Qualified Programs</h4>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div v-for="prog in selectedUser.unqualified_programs" :key="prog.id" class="p-4 bg-white dark:bg-gray-800 rounded-xl border border-red-200 dark:border-red-800/60 opacity-90">
+                                    <div v-for="prog in selectedUser.unqualified_programs" :key="prog.id" class="p-4 rounded-xl border border-red-200 dark:border-red-800/60 opacity-90">
                                         <div class="flex items-start justify-between mb-3">
                                             <div class="flex-1 min-w-0">
                                                 <div class="flex items-center gap-2 mb-0.5">
@@ -1184,6 +1236,9 @@ const clearFilters = () => {
                                             {{ isCancellingReview ? 'Cancelling...' : 'Cancel' }}
                                         </button>
                                     </div>
+                                    <div v-if="evaluationError && !isEvaluating" class="p-3 bg-red-100 border border-red-400 text-red-700 rounded-lg text-xs" role="alert">
+                                        {{ evaluationError }}
+                                    </div>
                                     <div class="flex gap-2">
                                         <button v-if="!isEvaluating" @click="showPassModal = true"
                                             class="flex-1 px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-xl transition flex items-center justify-center gap-2 shadow-sm">
@@ -1228,7 +1283,7 @@ const clearFilters = () => {
                                         </div>
                                         <div class="flex items-center gap-2 mb-3 px-1">
                                             <input type="checkbox" id="promissoryNote" v-model="requiresPromissoryNote" 
-                                                class="w-4 h-4 text-red-600 bg-white border-gray-300 rounded focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600" />
+                                                class="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500 dark:focus:ring-red-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-gray-700 dark:border-gray-600" />
                                             <label for="promissoryNote" class="text-sm font-medium text-gray-700 dark:text-gray-300">
                                                 Require Promissory Note
                                             </label>
@@ -1324,31 +1379,33 @@ const clearFilters = () => {
         />
 
         <!-- Success Toast Notification -->
-        <transition enter-active-class="transition ease-out duration-300" enter-from-class="transform opacity-0 translate-y-[-1rem]" enter-to-class="transform opacity-100 translate-y-0" leave-active-class="transition ease-in duration-200" leave-from-class="transform opacity-100 translate-y-0" leave-to-class="transform opacity-0 translate-y-[-1rem]">
-            <div v-if="toastVisible" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 w-full max-w-md px-4">
-                <div :class="['rounded-lg shadow-lg overflow-hidden border', toastType === 'success' ? 'bg-green-50 dark:bg-green-900/20 border-green-500 dark:border-green-400' : 'bg-red-50 dark:bg-red-900/20 border-red-500 dark:border-red-400']">
-                    <div class="p-4 flex items-start">
-                        <svg v-if="toastType === 'success'" class="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <svg v-else class="w-5 h-5 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                        </svg>
-                        <div class="ml-3 w-0 flex-1 pt-0.5">
-                            <p :class="['text-sm font-medium', toastType === 'success' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200']">{{ toastMessage }}</p>
-                        </div>
-                        <div class="ml-4 flex-shrink-0 flex">
-                            <button @click="toastVisible = false" :class="['rounded-md inline-flex focus:outline-none', toastType === 'success' ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600']">
-                                <span class="sr-only">Close</span>
-                                <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
-                                    <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
-                                </svg>
-                            </button>
+        <Teleport to="body">
+            <transition enter-active-class="transition ease-out duration-300" enter-from-class="transform opacity-0 translate-y-[-1rem]" enter-to-class="transform opacity-100 translate-y-0" leave-active-class="transition ease-in duration-200" leave-from-class="transform opacity-100 translate-y-0" leave-to-class="transform opacity-0 translate-y-[-1rem]">
+                <div v-if="toastVisible" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[99999] w-full max-w-md px-4 pointer-events-auto">
+                    <div :class="['rounded-lg shadow-2xl overflow-hidden border', toastType === 'success' ? 'bg-green-50 dark:bg-green-900 border-green-500 dark:border-green-400' : 'bg-red-50 dark:bg-red-900 border-red-500 dark:border-red-400']">
+                        <div class="p-4 flex items-start">
+                            <svg v-if="toastType === 'success'" class="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <svg v-else class="w-5 h-5 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="ml-3 w-0 flex-1 pt-0.5">
+                                <p :class="['text-sm font-medium', toastType === 'success' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200']">{{ toastMessage }}</p>
+                            </div>
+                            <div class="ml-4 flex-shrink-0 flex">
+                                <button @click="toastVisible = false" :class="['rounded-md inline-flex focus:outline-none', toastType === 'success' ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600']">
+                                    <span class="sr-only">Close</span>
+                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
-        </transition>
+            </transition>
+        </Teleport>
     </EvaluatorLayout>
 </template>
 

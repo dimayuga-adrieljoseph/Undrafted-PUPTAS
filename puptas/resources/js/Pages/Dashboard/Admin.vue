@@ -62,14 +62,6 @@ const previewAlt        = ref('Document preview')
 const searchQuery       = ref('')
 const currentPage       = ref(1)
 
-const snackbar      = ref({ show: false, message: '' })
-let   snackbarTimer = null
-const showSnackbar  = (msg) => {
-    snackbar.value = { show: true, message: msg }
-    clearTimeout(snackbarTimer)
-    snackbarTimer = setTimeout(() => { snackbar.value.show = false }, 3500)
-}
-
 const filteredUsers = computed(() => {
     const q = searchQuery.value.trim().toLowerCase()
     const users = props.allUsers || []
@@ -114,6 +106,15 @@ const openImageModal = (file, label = '') => {
 }
 const closeImageModal = () => { showImageModal.value = false; previewImage.value = '' }
 
+// Snackbar
+const snackbar = ref({ show: false, message: '', type: 'success' });
+let snackbarTimer = null;
+const showSnackbar = (message, type = 'success') => {
+  snackbar.value = { show: true, message, type };
+  clearTimeout(snackbarTimer);
+  snackbarTimer = setTimeout(() => { snackbar.value.show = false; }, 5000);
+};
+
 const tagApplication = async () => {
     try {
         const res = await window.axios.post(`/admin-dashboard/tag/${selectedUser.value.id}`)
@@ -123,7 +124,14 @@ const tagApplication = async () => {
             selectedUser.value.application.status = res.data.application_status || 'accepted'
         }
     } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to tag application.')
+        const msg = e.response?.data?.message || 'Failed to tag application.';
+        showSnackbar(msg, 'error');
+        if ([400, 409, 422].includes(e.response?.status)) {
+            router.reload({ only: ['pendingUsers', 'summary', 'chartData'], preserveState: true, preserveScroll: true });
+            if (selectedUser.value?.id) {
+                selectUser(selectedUser.value);
+            }
+        }
     }
 }
 
@@ -136,7 +144,14 @@ const untagApplication = async () => {
             selectedUser.value.application.status = 'cleared_for_enrollment'
         }
     } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to untag application.')
+        const msg = e.response?.data?.message || 'Failed to untag application.';
+        showSnackbar(msg, 'error');
+        if ([400, 409, 422].includes(e.response?.status)) {
+            router.reload({ only: ['pendingUsers', 'summary', 'chartData'], preserveState: true, preserveScroll: true });
+            if (selectedUser.value?.id) {
+                selectUser(selectedUser.value);
+            }
+        }
     }
 }
 
@@ -442,7 +457,7 @@ const formatDate = (d) => {
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                 <!-- Trend chart (2/3) -->
-                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card">
+                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card flex flex-col">
                     <div class="px-5 pt-5 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-gray-900 dark:text-white">Application Trends</h2>
@@ -452,7 +467,7 @@ const formatDate = (d) => {
                         <div class="relative shrink-0">
                             <button
                                 @click="showDateFilter = !showDateFilter"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
                             >
                                 <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -462,7 +477,7 @@ const formatDate = (d) => {
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                 </svg>
                             </button>
-                            <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
+                            <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
                                 <div class="flex items-center justify-between mb-3">
                                     <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Custom range</span>
                                     <button @click="showDateFilter = false" class="text-gray-400 hover:text-gray-600 p-0.5 rounded" aria-label="Close">
@@ -483,7 +498,7 @@ const formatDate = (d) => {
                             </div>
                         </div>
                     </div>
-                    <div class="px-5 pb-5" style="height: 280px;">
+                    <div class="px-5 pb-5 flex-1 min-h-0" style="min-height: 280px;">
                         <LineChart :chart-data="chartDataset" :options="chartOptions" class="w-full h-full"/>
                     </div>
                 </div>
@@ -586,7 +601,7 @@ const formatDate = (d) => {
                         :href="action.href"
                         class="group flex flex-col gap-2 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 hover:border-maroon-100 hover:bg-maroon-50/40 dark:hover:border-maroon-800/40 dark:hover:bg-maroon-900/10 transition"
                     >
-                        <div class="w-8 h-8 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
+                        <div class="w-8 h-8 rounded-lg border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
                             <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-maroon-light dark:group-hover:text-maroon-200 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -649,23 +664,31 @@ const formatDate = (d) => {
         />
 
         <!-- ── Snackbar ───────────────────────────────────────────────────── -->
-        <Transition
-            enter-active-class="transition duration-200 ease-out"
-            enter-from-class="translate-y-3 opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transition duration-150 ease-in"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="translate-y-3 opacity-0"
-        >
-            <div
-                v-if="snackbar.show"
-                class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 rounded-xl shadow-lg text-sm font-medium pointer-events-none"
-                role="status"
-                aria-live="polite"
+        <Teleport to="body">
+            <Transition
+                enter-active-class="transition duration-200 ease-out"
+                enter-from-class="translate-y-3 opacity-0"
+                enter-to-class="translate-y-0 opacity-100"
+                leave-active-class="transition duration-150 ease-in"
+                leave-from-class="translate-y-0 opacity-100"
+                leave-to-class="translate-y-3 opacity-0"
             >
-                {{ snackbar.message }}
-            </div>
-        </Transition>
-
+                <div
+                    v-if="snackbar.show"
+                    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] px-5 py-3 text-white text-sm font-medium rounded-xl shadow-2xl flex items-center gap-3 pointer-events-auto"
+                    :class="snackbar.type === 'error' ? 'bg-red-600 dark:bg-red-700' : 'bg-gray-900 dark:bg-gray-700'"
+                    role="status"
+                    aria-live="polite"
+                >
+                    <svg v-if="snackbar.type !== 'error'" class="w-4 h-4 text-green-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <svg v-else class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {{ snackbar.message }}
+                </div>
+            </Transition>
+        </Teleport>
     </AppLayout>
 </template>

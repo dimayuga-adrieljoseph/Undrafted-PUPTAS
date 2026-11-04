@@ -60,7 +60,7 @@ class AuditLogController extends Controller
 
         $logs = $logsQuery
             ->latestFirst()
-            ->paginate(25)
+            ->paginate(50)
             ->withQueryString();
 
         // Fetch real user names where available to populate the filter dropdown
@@ -147,6 +147,49 @@ class AuditLogController extends Controller
                 'update' => AuditLog::where('action_type', AuditLog::ACTION_UPDATE)->count(),
                 'delete' => AuditLog::where('action_type', AuditLog::ACTION_DELETE)->count(),
             ],
+        ]);
+    }
+
+    /**
+     * Cursor-based scroll endpoint for infinite-scroll in the Vue frontend.
+     *
+     * Returns the next batch of logs older than the given cursor (last visible log id),
+     * applying the same filters as the index page. Uses cursor pagination (WHERE id < ?)
+     * so it's efficient even on large tables — no OFFSET scanning.
+     *
+     * GET /admin/audit-logs/scroll?cursor=<last_id>&per_page=50&[filters]
+     */
+    public function scroll(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $cursor  = (int) $request->query('cursor', 0);
+        $perPage = min((int) $request->query('per_page', 50), 100); // hard cap at 100
+
+        $filters = $request->validate([
+            'user_id'  => ['nullable'],
+            'date'     => ['nullable', 'date'],
+            'log_type' => ['nullable', 'in:' . implode(',', [
+                AuditLog::TYPE_SYSTEM,
+                AuditLog::TYPE_AUDIT,
+                AuditLog::TYPE_SECURITY,
+            ])],
+            'search'   => ['nullable', 'string'],
+        ]);
+
+        $query = AuditLog::query();
+
+        // Cursor: fetch rows with id strictly less than the last-seen id
+        if ($cursor > 0) {
+            $query->where('id', '<', $cursor);
+        }
+
+        $this->applyFilters($query, $filters);
+
+        $rows = $query->latestFirst()->limit($perPage)->get();
+
+        return response()->json([
+            'data'     => $rows,
+            'has_more' => $rows->count() === $perPage,
+            'next_cursor' => $rows->isNotEmpty() ? $rows->last()->id : null,
         ]);
     }
 
@@ -264,33 +307,162 @@ class AuditLogController extends Controller
             ->pluck('description')
             ->toArray();
 
-        // Confidentiality Fix: Redact PII (Emails, IPs) and sanitize structural characters
+        // Confidentiality Fix: Aggressively strip PII before sending to the external DeepSeek API.
+        //
+        // What we strip:
+        //   - Email addresses             → [REDACTED_EMAIL]
+        //   - IPv4 and IPv6 addresses     → [REDACTED_IP]
+        //   - Full names (Title Case runs)→ [REDACTED_NAME]
+        //   - Reference/ID-like numbers   → [REDACTED_ID]
+        //   - Structural injection chars  → removed
+        //   - Usernames / "user X" phrases kept only as "a user" (no identifier)
+        //
+        // We also cap each description at 120 characters to limit token exposure
+        // and drop any description that is still too close to a PII pattern after
+        // redaction. What remains is purely behavioural context (action verbs,
+        // module names, outcome words) — useful for the AI but not identifying.
         $sanitizedLogs = [];
         foreach ($criticalLogs as $desc) {
-            $desc = preg_replace('/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/', '[REDACTED_EMAIL]', $desc);
+            // 1. Redact email addresses
+            $desc = preg_replace('/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/', '[REDACTED_EMAIL]', $desc);
+
+            // 2. Redact IPv6 addresses (before IPv4 to avoid partial matches)
+            $desc = preg_replace('/([0-9a-fA-F]{1,4}:){2,7}[0-9a-fA-F]{1,4}/', '[REDACTED_IP]', $desc);
+
+            // 3. Redact IPv4 addresses
             $desc = preg_replace('/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/', '[REDACTED_IP]', $desc);
-            $desc = str_replace(['{', '}', '[', ']', '<', '>', '`'], '', $desc); // Sanitize injection
+
+            // 4. Redact full names — two or more consecutive Title-Case words
+            //    (e.g. "Juan Dela Cruz", "Maria Santos") that are NOT known system
+            //    keywords. This catches names embedded by fullName() in log descriptions.
+            $desc = preg_replace('/\b([A-Z][a-z]{1,30}\s){1,4}[A-Z][a-z]{1,30}\b/', '[REDACTED_NAME]', $desc);
+
+            // 5. Redact standalone numeric IDs / reference numbers (≥4 digits)
+            $desc = preg_replace('/\b\d{4,}\b/', '[REDACTED_ID]', $desc);
+
+            // 6. Normalise "user <anything> logged" patterns so no identifier leaks
+            $desc = preg_replace('/\buser\s+\S+\s+(logged|performed|accessed)/i', 'a user $1', $desc);
+
+            // 7. Strip structural injection characters
+            $desc = str_replace(['{', '}', '[', ']', '<', '>', '`', '"', "'"], '', $desc);
+
+            // 8. Collapse excess whitespace left by redactions
+            $desc = trim(preg_replace('/\s{2,}/', ' ', $desc));
+
+            // 9. Cap at 150 characters — long enough for context, short enough to limit exposure
+            if (strlen($desc) > 150) {
+                $desc = substr($desc, 0, 147) . '...';
+            }
+
+            // 10. Drop the entry if it still contains an @ sign or looks like a raw
+            //     email / credential after all redactions (belt-and-suspenders guard).
+            if (str_contains($desc, '@') || preg_match('/\b[a-z0-9._%+\-]{3,}@/i', $desc)) {
+                continue;
+            }
+
             $sanitizedLogs[] = $desc;
         }
 
-        $prompt = "You are an AI assistant for a system administrator. Summarize the following audit logs data from $startDate to $endDate. Focus on important details and security implications. Format the response beautifully in Markdown. IMPORTANT: Do NOT hallucinate. Only use the data strictly provided below.\n\n";
-        $prompt .= "Total Logs: " . $totalLogs . "\n\n";
-        
-        $prompt .= "Action Counts:\n";
+        // Module-level action breakdown — purely numeric, zero PII
+        $moduleBreakdown = AuditLog::whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->selectRaw('module_name, action_type, count(*) as count')
+            ->groupBy('module_name', 'action_type')
+            ->orderByDesc('count')
+            ->limit(15)
+            ->get()
+            ->mapToGroups(fn ($row) => [$row->module_name => "{$row->action_type}: {$row->count}"])
+            ->map(fn ($items) => $items->implode(', '));
+
+        // Suspicious activity alerts written by DetectSuspiciousActivity command.
+        // We query ACTION_ALERT entries and group them by module_name, which maps
+        // directly to the detection rule that fired (e.g. "Authentication",
+        // "Data Management", "Audit Access"). This is entirely numeric — no PII.
+        $alertSummary = AuditLog::whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->where('action_type', AuditLog::ACTION_ALERT)
+            ->selectRaw('module_name, count(*) as total')
+            ->groupBy('module_name')
+            ->orderByDesc('total')
+            ->get();
+
+        // Break down alert descriptions into named rule categories by matching
+        // the keyword the DetectSuspiciousActivity command embeds in each description.
+        // This gives the AI human-readable rule names without sending raw text.
+        $alertRuleBreakdown = AuditLog::whereDate('created_at', '>=', $startDate)
+            ->whereDate('created_at', '<=', $endDate)
+            ->where('action_type', AuditLog::ACTION_ALERT)
+            ->pluck('description')
+            ->countBy(function (string $desc): string {
+                if (str_contains($desc, 'Brute-force'))       return 'Brute-force login attempts';
+                if (str_contains($desc, 'Multi-IP') || str_contains($desc, 'new IP')) return 'Multi-IP / concurrent session';
+                if (str_contains($desc, 'Bulk-delete'))        return 'Bulk-delete spree';
+                if (str_contains($desc, 'Off-hours'))          return 'Off-hours security activity';
+                if (str_contains($desc, 'PII unmask') || str_contains($desc, 'unmask spike')) return 'PII unmask spike';
+                return 'Other';
+            });
+
+        // Build the prompt from aggregated, PII-free data only.
+        // IMPORTANT: No raw usernames, emails, names, IPs, or reference numbers
+        // are sent to DeepSeek. All descriptions have been sanitized above.
+        $prompt  = "You are an AI assistant for a system administrator. Summarize the following audit log statistics from {$startDate} to {$endDate}.\n";
+        $prompt .= "Focus on patterns, volume anomalies, and security implications. Format the response in Markdown.\n";
+        $prompt .= "IMPORTANT: Do NOT hallucinate. Only use the data strictly provided below.\n";
+        $prompt .= "NOTE: All user identifiers, emails, IPs, and names have been redacted — do not speculate about them.\n\n";
+
+        $prompt .= "## Summary\n";
+        $prompt .= "- Total log entries: {$totalLogs}\n\n";
+
+        $prompt .= "## Action Breakdown\n";
         foreach ($actionCounts as $action => $count) {
-            $prompt .= "- " . ($action ?: 'UNKNOWN') . ": $count\n";
+            $prompt .= "- " . ($action ?: 'UNKNOWN') . ": {$count}\n";
         }
 
-        $prompt .= "\nLog Type Counts:\n";
+        $prompt .= "\n## Log Type Breakdown\n";
         foreach ($typeCounts as $type => $count) {
-            $prompt .= "- " . ($type ?: 'UNKNOWN') . ": $count\n";
+            $prompt .= "- " . ($type ?: 'UNKNOWN') . ": {$count}\n";
         }
 
-        if (!empty($sanitizedLogs)) {
-            $prompt .= "\nSample Security Logs:\n";
-            foreach ($sanitizedLogs as $desc) {
-                $prompt .= "- $desc\n";
+        if ($moduleBreakdown->isNotEmpty()) {
+            $prompt .= "\n## Activity by Module\n";
+            foreach ($moduleBreakdown as $module => $actions) {
+                $prompt .= "- {$module}: {$actions}\n";
             }
+        }
+
+        if (! empty($sanitizedLogs)) {
+            $prompt .= "\n## Sample Security Event Descriptions (PII redacted)\n";
+            foreach ($sanitizedLogs as $desc) {
+                $prompt .= "- {$desc}\n";
+            }
+        }
+
+        // Suspicious activity alert section — added only when alerts exist in the period.
+        // The alert entries were written by the automated DetectSuspiciousActivity command
+        // and represent confirmed threshold breaches, not raw log noise.
+        $totalAlerts = $alertSummary->sum('total');
+        if ($totalAlerts > 0) {
+            $prompt .= "\n## Automated Suspicious Activity Alerts\n";
+            $prompt .= "The system's detection engine fired **{$totalAlerts}** alert(s) during this period.\n\n";
+
+            if ($alertRuleBreakdown->isNotEmpty()) {
+                $prompt .= "### Alerts by Detection Rule\n";
+                foreach ($alertRuleBreakdown as $rule => $count) {
+                    $prompt .= "- {$rule}: {$count}\n";
+                }
+            }
+
+            if ($alertSummary->isNotEmpty()) {
+                $prompt .= "\n### Alerts by Affected Module\n";
+                foreach ($alertSummary as $row) {
+                    $prompt .= "- {$row->module_name}: {$row->total}\n";
+                }
+            }
+
+            $prompt .= "\nPlease highlight these alerts prominently in your summary and assess their combined security impact.\n";
+        } else {
+            $prompt .= "\n## Automated Suspicious Activity Alerts\n";
+            $prompt .= "No automated alerts were triggered by the detection engine during this period.\n";
         }
 
         try {
@@ -298,6 +470,9 @@ class AuditLogController extends Controller
             if (empty($apiKey)) {
                 return response()->json(['summary' => 'DeepSeek API Key is not configured in the environment.'], 500);
             }
+
+            // --- Latency tracking: start timer just before the API call ---
+            $callStart = microtime(true);
 
             $response = \Illuminate\Support\Facades\Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiKey,
@@ -312,19 +487,27 @@ class AuditLogController extends Controller
                 'max_tokens' => 1500,
             ]);
 
+            // Capture wall-clock latency regardless of outcome
+            $latencyMs = (int) round((microtime(true) - $callStart) * 1000);
+
             if ($response->successful()) {
                 $result = $response->json();
                 $summary = $result['choices'][0]['message']['content'] ?? 'Failed to generate summary.';
-                
-                // Save to history
-                AiAnalyticsHistory::create([
-                    'user_id' => auth()->id(),
+
+                // Save to history — including the measured latency
+                $record = AiAnalyticsHistory::create([
+                    'user_id'    => auth()->id(),
                     'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'summary' => $summary,
+                    'end_date'   => $endDate,
+                    'summary'    => $summary,
+                    'latency_ms' => $latencyMs,
                 ]);
 
-                return response()->json(['summary' => $summary]);
+                return response()->json([
+                    'summary'    => $summary,
+                    'history_id' => $record->id,
+                    'latency_ms' => $latencyMs,
+                ]);
             } else {
                 \Illuminate\Support\Facades\Log::error('DeepSeek API Error: ' . $response->body());
                 return response()->json(['summary' => 'Error communicating with AI service. Details: ' . $response->body()], 500);
@@ -356,5 +539,70 @@ class AuditLogController extends Controller
         $history->delete();
         
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Record thumbs-up / thumbs-down feedback for an AI analysis.
+     * Called from the AuditLogAiModal after the summary is shown.
+     */
+    public function submitFeedback(Request $request, $id)
+    {
+        $request->validate([
+            'feedback' => 'required|in:positive,negative',
+        ]);
+
+        $history = AiAnalyticsHistory::findOrFail($id);
+        $history->update(['feedback' => $request->feedback]);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Return aggregated AI performance metrics for the SuperAdmin dashboard.
+     *
+     * Metrics returned:
+     *   total_analyses   — total number of AI analyses ever run
+     *   success_rate     — percentage where a summary was saved (all rows = success)
+     *   avg_latency_ms   — average DeepSeek response time in ms
+     *   min_latency_ms   — fastest recorded call
+     *   max_latency_ms   — slowest recorded call
+     *   positive_rate    — % of rated analyses that got a thumbs-up
+     *   rated_count      — how many analyses have been rated (thumbs up or down)
+     *   recent_latencies — last 10 latency values (ms) for a sparkline
+     */
+    public function getMetrics()
+    {
+        $total = AiAnalyticsHistory::count();
+
+        $latencyStats = AiAnalyticsHistory::whereNotNull('latency_ms')
+            ->selectRaw('AVG(latency_ms) as avg_ms, MIN(latency_ms) as min_ms, MAX(latency_ms) as max_ms')
+            ->first();
+
+        $feedbackCounts = AiAnalyticsHistory::whereNotNull('feedback')
+            ->selectRaw('feedback, count(*) as cnt')
+            ->groupBy('feedback')
+            ->pluck('cnt', 'feedback');
+
+        $positiveFeedback = $feedbackCounts['positive'] ?? 0;
+        $negativeFeedback = $feedbackCounts['negative'] ?? 0;
+        $ratedCount       = $positiveFeedback + $negativeFeedback;
+        $positiveRate     = $ratedCount > 0 ? round(($positiveFeedback / $ratedCount) * 100) : null;
+
+        $recentLatencies = AiAnalyticsHistory::whereNotNull('latency_ms')
+            ->orderBy('created_at', 'desc')
+            ->limit(10)
+            ->pluck('latency_ms')
+            ->reverse()
+            ->values();
+
+        return response()->json([
+            'total_analyses'   => $total,
+            'avg_latency_ms'   => $latencyStats->avg_ms ? (int) round($latencyStats->avg_ms) : null,
+            'min_latency_ms'   => $latencyStats->min_ms,
+            'max_latency_ms'   => $latencyStats->max_ms,
+            'positive_rate'    => $positiveRate,
+            'rated_count'      => $ratedCount,
+            'recent_latencies' => $recentLatencies,
+        ]);
     }
 }

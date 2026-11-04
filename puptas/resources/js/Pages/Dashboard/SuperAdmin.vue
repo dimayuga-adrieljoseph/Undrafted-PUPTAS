@@ -8,7 +8,7 @@
   Charts use vue-chart-3 wrapping Chart.js v3.
 -->
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import { LineChart, BarChart, DoughnutChart } from 'vue-chart-3'
 import {
@@ -21,6 +21,7 @@ import {
 import SuperAdminLayout from '@/Layouts/SuperAdminLayout.vue'
 import KpiCardSection from '@/Components/KpiCardSection.vue'
 import { useMaskingState } from '@/Composables/useMaskingState'
+import axios from 'axios'
 
 ChartJS.register(
     LineController, BarController, DoughnutController,
@@ -60,6 +61,53 @@ const applyFilters = () => {
     }, { preserveState: true, preserveScroll: true, replace: true })
     showDateFilter.value = false
 }
+
+// ── AI Feature Metrics ────────────────────────────────────────────────────────
+
+const aiMetrics = ref({
+    total_analyses:   0,
+    avg_latency_ms:   null,
+    min_latency_ms:   null,
+    max_latency_ms:   null,
+    positive_rate:    null,
+    rated_count:      0,
+    recent_latencies: [],
+})
+const aiMetricsLoading = ref(true)
+const aiMetricsError   = ref('')
+
+const fetchAiMetrics = async () => {
+    aiMetricsLoading.value = true
+    aiMetricsError.value   = ''
+    try {
+        const res = await axios.get(route('audit-logs.ai-metrics'))
+        aiMetrics.value = res.data
+    } catch (e) {
+        aiMetricsError.value = 'Could not load AI metrics.'
+        console.error('AI metrics fetch failed', e)
+    } finally {
+        aiMetricsLoading.value = false
+    }
+}
+
+const refreshAiMetrics = () => fetchAiMetrics()
+
+// Format milliseconds → "1.2s" or "843ms"
+const formatAiLatency = (ms) => {
+    if (ms == null) return '—'
+    return ms >= 1000 ? (ms / 1000).toFixed(1) + 's' : ms + 'ms'
+}
+
+// Returns a CSS height string for the sparkline bar (min 8%, max 100%)
+const sparklineHeight = (ms, all) => {
+    const max = Math.max(...all)
+    const pct = max > 0 ? Math.max(8, Math.round((ms / max) * 100)) : 8
+    return pct + '%'
+}
+
+onMounted(() => {
+    fetchAiMetrics()
+})
 
 // ── Computed pipeline totals ──────────────────────────────────────────────────
 const total = computed(() => props.summary.total || 0)
@@ -378,7 +426,7 @@ const systemStatus = computed(() => {
                 <div class="flex items-center gap-2 flex-wrap">
                     <Link
                         href="/admin/audit-logs"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 transition shadow-sm"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-gray-200 text-gray-700 hover:bg-gray-50 dark:bg-gray-800 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-700 transition shadow-sm"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
@@ -386,7 +434,7 @@ const systemStatus = computed(() => {
                         Audit Logs
                     </Link>
                     <Link
-                        href="/dashboard/kpi"
+                        href="/admin/reports?tab=kpi"
                         class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-maroon-light text-white hover:bg-maroon dark:hover:bg-maroon-light transition shadow-sm"
                     >
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -467,7 +515,7 @@ const systemStatus = computed(() => {
             <div class="grid grid-cols-1 xl:grid-cols-3 gap-5">
 
                 <!-- Application trends chart (2/3) -->
-                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card">
+                <div class="xl:col-span-2 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card flex flex-col">
                     <div class="px-5 pt-5 pb-3 flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                         <div>
                             <h2 class="text-base font-semibold text-gray-900 dark:text-white">Application Volume</h2>
@@ -477,7 +525,7 @@ const systemStatus = computed(() => {
                         <div class="relative shrink-0">
                             <button
                                 @click="showDateFilter = !showDateFilter"
-                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
+                                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition shadow-sm"
                             >
                                 <svg class="w-3.5 h-3.5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -490,7 +538,7 @@ const systemStatus = computed(() => {
                             <!-- Date picker dropdown -->
                             <div
                                 v-if="showDateFilter"
-                                class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4"
+                                class="absolute right-0 mt-1.5 w-64 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4"
                             >
                                 <div class="flex items-center justify-between mb-3">
                                     <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Custom range</span>
@@ -517,7 +565,7 @@ const systemStatus = computed(() => {
                             </div>
                         </div>
                     </div>
-                    <div class="px-5 pb-5" style="height: 260px;">
+                    <div class="px-5 pb-5 flex-1 min-h-0" style="min-height: 260px;">
                         <LineChart :chart-data="lineChartData" :options="lineChartOptions" class="w-full h-full"/>
                     </div>
                 </div>
@@ -797,7 +845,7 @@ const systemStatus = computed(() => {
                         class="flex flex-col items-center gap-2 p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-800/40 hover:border-maroon-100 hover:bg-maroon-50/40 dark:hover:border-maroon-800/40 dark:hover:bg-maroon-900/10 transition group text-center"
                     >
                         <!-- Icons by key -->
-                        <div class="w-9 h-9 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
+                        <div class="w-9 h-9 rounded-lg border border-gray-200 dark:border-gray-700 group-hover:border-maroon-light/30 group-hover:bg-maroon-50 dark:group-hover:bg-maroon-900/20 flex items-center justify-center transition shadow-sm">
                             <template v-if="item.icon === 'logs'">
                                 <svg class="w-4 h-4 text-gray-500 dark:text-gray-400 group-hover:text-maroon-light dark:group-hover:text-maroon-200 transition" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
@@ -827,6 +875,131 @@ const systemStatus = computed(() => {
                         <span class="text-[11px] font-medium text-gray-600 dark:text-gray-400 group-hover:text-maroon-light dark:group-hover:text-maroon-200 transition leading-tight">{{ item.label }}</span>
                     </Link>
                 </div>
+            </div>
+
+            <!-- ── AI Feature Metrics (SuperAdmin only) ───────────────────── -->
+            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-sm font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                            <!-- Brain / AI icon -->
+                            <svg class="w-4 h-4 text-[#9E122C] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/>
+                            </svg>
+                            AI Audit Analytics — Performance Metrics
+                        </h2>
+                        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Quantitative measurements of the DeepSeek AI analysis feature</p>
+                    </div>
+                    <button
+                        @click="refreshAiMetrics"
+                        :disabled="aiMetricsLoading"
+                        class="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition disabled:opacity-40"
+                        aria-label="Refresh AI metrics"
+                        title="Refresh"
+                    >
+                        <svg class="w-4 h-4" :class="{ 'animate-spin': aiMetricsLoading }" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Error state -->
+                <p v-if="aiMetricsError" class="text-xs text-red-500 dark:text-red-400 mb-3">{{ aiMetricsError }}</p>
+
+                <!-- Metric cards grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+
+                    <!-- Total analyses -->
+                    <div class="metric-card border-l-4 border-l-[#9E122C]">
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Total Analyses</p>
+                        <p class="mt-1 text-2xl font-bold tabular-nums text-[#9E122C] dark:text-red-400">
+                            <template v-if="aiMetricsLoading">
+                                <span class="inline-block w-12 h-6 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></span>
+                            </template>
+                            <template v-else>{{ (aiMetrics.total_analyses ?? 0).toLocaleString() }}</template>
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">All-time runs</p>
+                    </div>
+
+                    <!-- Avg latency -->
+                    <div class="metric-card border-l-4 border-l-sky-500">
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Avg. Response Time</p>
+                        <p class="mt-1 text-2xl font-bold tabular-nums text-sky-600 dark:text-sky-400">
+                            <template v-if="aiMetricsLoading">
+                                <span class="inline-block w-12 h-6 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></span>
+                            </template>
+                            <template v-else>{{ aiMetrics.avg_latency_ms != null ? formatAiLatency(aiMetrics.avg_latency_ms) : '—' }}</template>
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">DeepSeek API latency</p>
+                    </div>
+
+                    <!-- Min latency -->
+                    <div class="metric-card border-l-4 border-l-green-500">
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Fastest Response</p>
+                        <p class="mt-1 text-2xl font-bold tabular-nums text-green-600 dark:text-green-400">
+                            <template v-if="aiMetricsLoading">
+                                <span class="inline-block w-12 h-6 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></span>
+                            </template>
+                            <template v-else>{{ aiMetrics.min_latency_ms != null ? formatAiLatency(aiMetrics.min_latency_ms) : '—' }}</template>
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">Best recorded call</p>
+                    </div>
+
+                    <!-- Max latency -->
+                    <div class="metric-card border-l-4 border-l-amber-500">
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Slowest Response</p>
+                        <p class="mt-1 text-2xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                            <template v-if="aiMetricsLoading">
+                                <span class="inline-block w-12 h-6 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></span>
+                            </template>
+                            <template v-else>{{ aiMetrics.max_latency_ms != null ? formatAiLatency(aiMetrics.max_latency_ms) : '—' }}</template>
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500">Worst recorded call</p>
+                    </div>
+
+                    <!-- Usefulness (feedback) -->
+                    <div class="metric-card border-l-4 border-l-violet-500">
+                        <p class="text-xs font-medium text-gray-500 dark:text-gray-400">Usefulness Rating</p>
+                        <p class="mt-1 text-2xl font-bold tabular-nums text-violet-600 dark:text-violet-400">
+                            <template v-if="aiMetricsLoading">
+                                <span class="inline-block w-12 h-6 bg-gray-100 dark:bg-gray-800 rounded animate-pulse"></span>
+                            </template>
+                            <template v-else>
+                                {{ aiMetrics.positive_rate != null ? aiMetrics.positive_rate + '%' : '—' }}
+                            </template>
+                        </p>
+                        <p class="mt-1 text-[11px] text-gray-400 dark:text-gray-500 leading-tight">
+                            <template v-if="aiMetrics.rated_count">
+                                {{ aiMetrics.rated_count }} rated · thumbs-up rate
+                            </template>
+                            <template v-else>No feedback yet</template>
+                        </p>
+                    </div>
+
+                </div>
+
+                <!-- Sparkline: recent latencies -->
+                <div v-if="!aiMetricsLoading && aiMetrics.recent_latencies && aiMetrics.recent_latencies.length > 1" class="mt-4">
+                    <p class="dash-section-title mb-2">Recent Response Times (last {{ aiMetrics.recent_latencies.length }} analyses)</p>
+                    <div class="flex items-end gap-1 h-10" role="img" :aria-label="'Latency trend: ' + aiMetrics.recent_latencies.join(', ') + ' ms'">
+                        <template v-for="(ms, i) in aiMetrics.recent_latencies" :key="i">
+                            <div
+                                class="flex-1 rounded-sm bg-sky-400 dark:bg-sky-600 transition-all"
+                                :style="{ height: sparklineHeight(ms, aiMetrics.recent_latencies) }"
+                                :title="formatAiLatency(ms)"
+                            ></div>
+                        </template>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-400 dark:text-gray-600 mt-1">
+                        <span>Oldest</span>
+                        <span>Most recent</span>
+                    </div>
+                </div>
+
+                <p class="mt-3 text-[11px] text-gray-400 dark:text-gray-600">
+                    Data collected since AI analytics was deployed. Latency measures time from request to DeepSeek response.
+                    Usefulness is based on thumbs-up/down feedback submitted after each analysis.
+                </p>
             </div>
 
         </div><!-- /dash-shell-scroll -->

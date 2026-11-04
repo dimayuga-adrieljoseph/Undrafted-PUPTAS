@@ -34,8 +34,11 @@ fi
 
 # =============================================================================
 # FIX: Dynamic port — Railway injects $PORT at runtime
+# Skip Apache-specific steps for worker/scheduler roles
 # =============================================================================
 APP_PORT="${PORT:-8080}"
+
+if [ "${SERVICE_ROLE:-app}" = "app" ]; then
 echo "[4b/11] Configuring Apache to listen on port ${APP_PORT}..."
 # Listen on IPv4 only — Railway containers do not support IPv6 networking.
 # Binding to [::] causes Apache to crash with "Cannot assign requested address".
@@ -67,6 +70,10 @@ if [ "$MPM_COUNT" -gt 1 ]; then
     exit 1
 fi
 echo "[5/11] MPM verification: OK ($MPM_COUNT MPM enabled)"
+else
+echo "[4b/11] Skipping Apache config (SERVICE_ROLE=${SERVICE_ROLE})..."
+echo "[5/11] Skipping Apache MPM check (SERVICE_ROLE=${SERVICE_ROLE})..."
+fi
 
 # Clear Laravel caches
 echo "[6/12] Clearing Laravel caches..."
@@ -170,6 +177,7 @@ php artisan route:list --path=login 2>/dev/null || echo "Route verification skip
 
 # Test Apache configuration
 echo "[10/13] Testing Apache configuration..."
+if [ "${SERVICE_ROLE:-app}" = "app" ]; then
 apache2ctl configtest
 if [ $? -ne 0 ]; then
     echo "ERROR: Apache configuration test failed!"
@@ -179,6 +187,10 @@ fi
 # List enabled MPM modules
 echo "[11/13] Enabled MPM modules:"
 apache2ctl -M 2>/dev/null | grep mpm || echo "No MPM modules listed"
+else
+echo "[10/13] Skipping Apache configtest (SERVICE_ROLE=${SERVICE_ROLE})..."
+echo "[11/13] Skipping Apache MPM listing (SERVICE_ROLE=${SERVICE_ROLE})..."
+fi
 
 # Set proper permissions after cache clear
 echo "[12/13] Final permission fix..."
@@ -190,7 +202,7 @@ if [ "$1" != "" ]; then
     echo "EXECUTING CUSTOM COMMAND: $@"
     echo "=========================================="
     exec "$@"
-else
+elif [ "${SERVICE_ROLE:-app}" = "app" ]; then
     echo "[13/13] Starting Apache..."
     echo "Apache configured port: ${APP_PORT}"
     echo "PORT env var: ${PORT:-not set}"
@@ -202,4 +214,7 @@ else
     echo "=========================================="
     
     exec apache2-foreground
+else
+    echo "ERROR: No command provided and SERVICE_ROLE is not 'app'."
+    exit 1
 fi

@@ -7,6 +7,11 @@ html {
     font-size: 100%;
 }
 
+/* ── Page background — honours the dark-mode CSS variable ────────────────── */
+body {
+    background-color: var(--dash-bg);
+}
+
 /* Prevent horizontal overflow / zoom on mobile */
 html, body {
     overflow-x: hidden;
@@ -42,7 +47,7 @@ input[type='number'] {
     --puptas-gold-warm:      #D4A017;
 
     /* Dashboard surfaces */
-    --dash-bg:               #F5F4F2;
+    --dash-bg:               #FFFFFF;
     --dash-surface:          #FFFFFF;
     --dash-surface-soft:     #FAFAF9;
     --dash-surface-muted:    #F3F2F1;
@@ -136,7 +141,7 @@ input[type='number'] {
 
 /* ── Dashboard metric card ───────────────────────────────────────────────── */
 .metric-card {
-    background: var(--dash-surface);
+    background: transparent;
     border: 1px solid var(--dash-border);
     border-radius: 0.875rem;
     padding: 1.25rem 1.5rem;
@@ -149,7 +154,7 @@ input[type='number'] {
 }
 
 .dark .metric-card {
-    background: var(--dash-surface);
+    background: var(--dash-surface); /* gray-900 (#111827) in dark mode */
     border-color: var(--dash-border);
 }
 

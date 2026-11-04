@@ -11,13 +11,15 @@ class AuditLog extends Model
     use Prunable;
 
     // Action type constants
-    const ACTION_LOGIN    = 'LOGIN';
-    const ACTION_LOGOUT   = 'LOGOUT';
-    const ACTION_CREATE   = 'CREATE';
-    const ACTION_READ     = 'READ';
-    const ACTION_UPDATE   = 'UPDATE';
-    const ACTION_DELETE   = 'DELETE';
-    const ACTION_DOWNLOAD = 'DOWNLOAD';
+    const ACTION_LOGIN     = 'LOGIN';
+    const ACTION_LOGOUT    = 'LOGOUT';
+    const ACTION_CREATE    = 'CREATE';
+    const ACTION_READ      = 'READ';
+    const ACTION_UPDATE    = 'UPDATE';
+    const ACTION_DELETE    = 'DELETE';
+    const ACTION_DOWNLOAD  = 'DOWNLOAD';
+    const ACTION_ATTEMPTED = 'ATTEMPTED';
+    const ACTION_ALERT     = 'ALERT';
 
     // High-level log type constants (Mock 1 categories)
     const TYPE_SYSTEM = 'SYSTEM';

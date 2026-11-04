@@ -72,10 +72,19 @@ const totalSlots = computed(() => programs.value.reduce((acc, p) => acc + (p.slo
 onMounted(() => {
     fetchPrograms();
     pollInterval = setInterval(() => fetchPrograms(true), 30000);
+
+    if (window.Echo && page.props.auth?.user) {
+        window.Echo.private('program-slots')
+            .listen('ProgramSlotsUpdated', (e) => {
+                const prog = programs.value.find(p => p.id === e.program_id);
+                if (prog) prog.slots = e.slots;
+            });
+    }
 });
 
 onUnmounted(() => {
     if (pollInterval) clearInterval(pollInterval);
+    window.Echo?.leave('program-slots');
 });
 </script>
 
@@ -91,7 +100,7 @@ onUnmounted(() => {
         <div class="py-8">
             <PageContainer :vertical-padding="false" class="space-y-6">
                 <!-- Stats Bar -->
-                <div v-if="!loading && hasData" class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
+                <div v-if="!loading && hasData" class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4">
                     <div class="flex items-center justify-between flex-wrap gap-4">
                         <div class="flex items-center gap-6">
                             <div class="flex items-center gap-2">
@@ -126,14 +135,14 @@ onUnmounted(() => {
 
                 <!-- Loading State (Skeleton) -->
                 <div v-if="loading" class="space-y-6">
-                    <div class="bg-white dark:bg-gray-800 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 animate-pulse">
+                    <div class="bg-white dark:bg-gray-900 rounded-xl shadow-sm border border-gray-200 dark:border-gray-700 p-4 animate-pulse">
                         <div class="flex items-center gap-6">
                             <div class="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded"></div>
                             <div class="h-4 w-28 bg-gray-200 dark:bg-gray-700 rounded"></div>
                         </div>
                     </div>
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <div v-for="n in 6" :key="n" class="p-5 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl animate-pulse">
+                        <div v-for="n in 6" :key="n" class="p-5 border border-gray-200 dark:border-gray-700 rounded-xl animate-pulse">
                             <div class="h-5 w-24 bg-gray-200 dark:bg-gray-700 rounded mb-2"></div>
                             <div class="h-4 w-40 bg-gray-200 dark:bg-gray-700 rounded mb-4"></div>
                             <div class="h-2 w-full bg-gray-200 dark:bg-gray-700 rounded mb-3"></div>
@@ -167,7 +176,7 @@ onUnmounted(() => {
                     <div
                         v-for="program in programs"
                         :key="program.id"
-                        class="group p-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-lg transition-all duration-200 flex flex-col"
+                        class="group p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-blue-300 dark:hover:border-blue-700 hover:shadow-lg transition-all duration-200 flex flex-col"
                     >
                         <!-- Header -->
                         <div class="flex items-start justify-between mb-4">
@@ -204,19 +213,19 @@ onUnmounted(() => {
                         <div class="border-t border-gray-100 dark:border-gray-700/50 pt-4">
                             <p class="text-[10px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500 mb-2">Minimum Grade Requirements</p>
                             <div class="grid grid-cols-4 gap-2">
-                                <div class="text-center p-2 bg-white dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
+                                <div class="text-center p-2 rounded border border-gray-100 dark:border-gray-700">
                                     <p class="text-[9px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Math</p>
                                     <p class="text-sm font-bold text-gray-700 dark:text-gray-300">{{ program.requirements.math || '-' }}</p>
                                 </div>
-                                <div class="text-center p-2 bg-white dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
+                                <div class="text-center p-2 rounded border border-gray-100 dark:border-gray-700">
                                     <p class="text-[9px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Sci</p>
                                     <p class="text-sm font-bold text-gray-700 dark:text-gray-300">{{ program.requirements.science || '-' }}</p>
                                 </div>
-                                <div class="text-center p-2 bg-white dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
+                                <div class="text-center p-2 rounded border border-gray-100 dark:border-gray-700">
                                     <p class="text-[9px] font-semibold uppercase tracking-wide text-gray-400 mb-1">Eng</p>
                                     <p class="text-sm font-bold text-gray-700 dark:text-gray-300">{{ program.requirements.english || '-' }}</p>
                                 </div>
-                                <div class="text-center p-2 bg-white dark:bg-gray-800 rounded border border-gray-100 dark:border-gray-700">
+                                <div class="text-center p-2 rounded border border-gray-100 dark:border-gray-700">
                                     <p class="text-[9px] font-semibold uppercase tracking-wide text-gray-400 mb-1">GWA</p>
                                     <p class="text-sm font-bold text-gray-700 dark:text-gray-300">{{ program.requirements.gwa || '-' }}</p>
                                 </div>

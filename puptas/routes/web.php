@@ -300,7 +300,7 @@ Route::post('/check-email', function (Request $request) {
     $exists = User::where('email', $request->email)->exists() || 
               TestPasser::where('email', $request->email)->exists();
     return response()->json(['taken' => $exists]);
-})->middleware('auth');
+})->middleware(['auth', 'role:7', 'throttle:30,1']);
 
 Route::post('/check-reference-number', function (Request $request) {
     $request->validate(['reference_number' => 'required|string|max:100']);
@@ -533,12 +533,11 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
 });
 
 Route::middleware(['auth', EnsureAdminOrRegistrar::class])->group(function () {
-    Route::get('/test-passers/{test_passer}/edit-data', [TestPasserController::class, 'show'])->name('test-passers.show');
-    Route::put('/test-passers/{test_passer}', [TestPasserController::class, 'update'])->name('test-passers.update');
+    Route::get('/test-passers/{test_passer}/edit-data', [TestPasserController::class, 'show'])->name('test-passers.show')->whereNumber('test_passer');
+    Route::put('/test-passers/{test_passer}', [TestPasserController::class, 'update'])->name('test-passers.update')->whereNumber('test_passer');
     Route::post('/test-passers-store', [TestPasserController::class, 'store']);
-    Route::delete('/test-passers/{test_passer}', [TestPasserController::class, 'destroy'])->name('test-passers.destroy');
+    Route::delete('/test-passers/{test_passer}', [TestPasserController::class, 'destroy'])->name('test-passers.destroy')->whereNumber('test_passer');
     Route::post('/test-passers/bulk-destroy', [TestPasserController::class, 'bulkDestroy'])->name('test-passers.bulk-destroy');
-    Route::post('/test-passers/bulk-enroll', [TestPasserController::class, 'bulkEnroll'])->name('test-passers.bulk-enroll');
 });
 
 Route::middleware(['auth', 'role:applicant'])->group(function () {
@@ -621,6 +620,8 @@ Route::middleware(['auth', 'role:6'])->group(function () {
     Route::post('/record-dashboard/tag/{id}', [RecordStaffDashboardController::class, 'tag']);
     Route::post('/record-dashboard/untag/{id}', [RecordStaffDashboardController::class, 'untag']);
     Route::post('/record-dashboard/return-files/{user}', [RecordStaffDashboardController::class, 'returnApplication'])->name('record-return.files');
+    Route::post('/record-dashboard/start-review/{userId}', [RecordStaffDashboardController::class, 'startReview'])->name('record.start-review');
+    Route::post('/record-dashboard/cancel-review/{userId}', [RecordStaffDashboardController::class, 'cancelReview'])->name('record.cancel-review');
     Route::get('/record-programs', [StaffProgramController::class, 'index'])->name('record.programs');
 });
 
@@ -637,6 +638,8 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
     Route::post('/admin/records/tag/{id}', [RecordStaffDashboardController::class, 'tag'])->name('admin.records.tag');
     Route::post('/admin/records/untag/{id}', [RecordStaffDashboardController::class, 'untag'])->name('admin.records.untag');
     Route::post('/admin/records/return-files/{user}', [RecordStaffDashboardController::class, 'returnApplication'])->name('admin.records.return-files');
+    Route::post('/admin/records/start-review/{userId}', [RecordStaffDashboardController::class, 'startReview'])->name('admin.records.start-review');
+    Route::post('/admin/records/cancel-review/{userId}', [RecordStaffDashboardController::class, 'cancelReview'])->name('admin.records.cancel-review');
     Route::get('/admin/records/programs', [RecordStaffDashboardController::class, 'getPrograms'])->name('admin.records.programs-data');
     Route::get('/admin/records/applications', function () {
         return Inertia::render('Applications/Records', [
@@ -745,10 +748,12 @@ Route::middleware(['auth', EnsureAdmin::class])->group(function () {
 Route::middleware(['auth', EnsureSuperAdmin::class])->group(function () {
     Route::get('/admin/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     Route::get('/admin/audit-logs/check-new', [AuditLogController::class, 'checkNew'])->name('audit-logs.check-new');
+    Route::get('/admin/audit-logs/scroll', [AuditLogController::class, 'scroll'])->name('audit-logs.scroll');
     Route::post('/admin/audit-logs/analyze', [AuditLogController::class, 'analyze'])->name('audit-logs.analyze');
     Route::get('/admin/audit-logs/analytics-history', [AuditLogController::class, 'getHistory'])->name('audit-logs.history');
     Route::delete('/admin/audit-logs/analytics-history/{id}', [AuditLogController::class, 'deleteHistory'])->name('audit-logs.history.delete');
-    Route::get('/admin/audit-logs/{id}', [AuditLogController::class, 'show'])->name('audit-logs.show');
+    Route::post('/admin/audit-logs/analytics-history/{id}/feedback', [AuditLogController::class, 'submitFeedback'])->name('audit-logs.history.feedback');
+    Route::get('/admin/audit-logs/ai-metrics', [AuditLogController::class, 'getMetrics'])->name('audit-logs.ai-metrics');
 
     // API Client Management (M2M / Passport)
     Route::get('/admin/api-clients', [\App\Http\Controllers\SuperAdmin\ApiClientController::class, 'index'])->name('api-clients.index');

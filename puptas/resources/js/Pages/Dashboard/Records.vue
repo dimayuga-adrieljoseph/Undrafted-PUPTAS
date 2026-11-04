@@ -20,6 +20,8 @@ import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import RecordStaffLayout from '@/Layouts/RecordStaffLayout.vue'
 import ImageViewer from '@/Components/ImageViewer.vue'
+import EnrollmentReasonModal from '@/Components/EnrollmentReasonModal.vue'
+import ChangesConfirmationModal from '@/Components/ChangesConfirmationModal.vue'
 import UserDetailsModal from '@/Pages/Applications/UserDetailsModal.vue'
 import { useMaskingState } from '@/Composables/useMaskingState'
 
@@ -81,8 +83,12 @@ onMounted(async () => {
             if (!exists) closeUserCard()
         }
     }, 10000)
+    window.Echo?.private('applicant-queue.records').listen('ApplicantQueueUpdated', async () => { await Promise.all([fetchUsers(), fetchStats()]); })
 })
-onBeforeUnmount(() => { if (autoRefreshTimer) clearInterval(autoRefreshTimer) })
+onBeforeUnmount(() => {
+    if (autoRefreshTimer) clearInterval(autoRefreshTimer)
+    window.Echo?.leave('applicant-queue.records')
+})
 
 // ── Applicant queue ───────────────────────────────────────────────────────────
 const searchQuery = ref('')
@@ -137,6 +143,86 @@ const selectUser = async (user) => {
 
 const closeUserCard = () => { selectedUser.value = null; selectedUserFiles.value = {} }
 
+// ── Start Review (records stage) ──────────────────────────────────────────────
+const isStartingReview   = ref(false)
+const isCancellingReview = ref(false)
+const showCancelReviewModal = ref(false)
+
+const hasStartedReview = computed(() => {
+    if (!selectedUser.value?.application?.processes) return false
+    const p = selectedUser.value.application.processes.find(x => x.stage === 'records')
+    return p && !!p.started_at
+})
+
+const reviewStartTime = computed(() => {
+    const p = selectedUser.value?.application?.processes?.find(x => x.stage === 'records')
+    return p?.started_at || null
+})
+
+const isEnrollmentCompleted = computed(() => {
+    return selectedUser.value?.application?.enrollment_status === 'officially_enrolled'
+})
+
+const startReview = async () => {
+    if (!selectedUser.value?.id) return
+    isStartingReview.value = true
+    try {
+        const res = await axios.post(`${props.baseUrl}/start-review/${selectedUser.value.id}`)
+        const processes = selectedUser.value.application.processes || []
+        const idx = processes.findIndex(p => p.stage === 'records')
+        if (idx !== -1) {
+            selectedUser.value = {
+                ...selectedUser.value,
+                application: {
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: res.data.started_at } : p),
+                },
+            }
+        } else {
+            // Process row was just created on the backend — re-fetch to get the new row
+            await selectUser(selectedUser.value)
+        }
+        showSnackbar('Review started.', 'success')
+    } catch (e) {
+        if (e.response?.status === 409) {
+            // Already started — sync UI
+            await selectUser(selectedUser.value)
+            showSnackbar(e.response?.data?.message || 'Review already started.', 'info')
+        } else {
+            showSnackbar(e.response?.data?.message || 'Failed to start review.', 'error')
+        }
+    } finally {
+        isStartingReview.value = false
+    }
+}
+
+const cancelReview = () => { showCancelReviewModal.value = true }
+
+const confirmCancelReview = async () => {
+    if (!selectedUser.value?.id) return
+    isCancellingReview.value = true
+    try {
+        await axios.post(`${props.baseUrl}/cancel-review/${selectedUser.value.id}`)
+        const processes = selectedUser.value.application.processes || []
+        const idx = processes.findIndex(p => p.stage === 'records')
+        if (idx !== -1) {
+            selectedUser.value = {
+                ...selectedUser.value,
+                application: {
+                    ...selectedUser.value.application,
+                    processes: processes.map((p, i) => i === idx ? { ...p, started_at: null, reviewed_by: null } : p),
+                },
+            }
+        }
+        showSnackbar('Review cancelled.', 'info')
+        showCancelReviewModal.value = false
+    } catch (e) {
+        showSnackbar(e.response?.data?.message || 'Failed to cancel review.', 'error')
+    } finally {
+        isCancellingReview.value = false
+    }
+}
+
 // ── Image viewer ──────────────────────────────────────────────────────────────
 const previewImage    = ref('')
 const previewAlt      = ref('Document preview')
@@ -153,36 +239,93 @@ const openImageModal  = (file, label = '') => {
 const closeImageModal = () => { showImageModal.value = false; previewImage.value = '' }
 
 // ── Snackbar ──────────────────────────────────────────────────────────────────
-const snackbar   = ref({ visible: false, message: '' })
+const snackbar   = ref({ visible: false, message: '', type: 'info' })
 let   snackTimer = null
-const showSnackbar = (msg) => {
+const showSnackbar = (msg, type = 'info', duration = 5000) => {
     if (snackTimer) clearTimeout(snackTimer)
-    snackbar.value = { visible: true, message: msg }
-    snackTimer = setTimeout(() => { snackbar.value.visible = false }, 3500)
+    snackbar.value = { visible: true, message: msg, type }
+    snackTimer = setTimeout(() => { snackbar.value.visible = false }, duration)
 }
 
-// ── Enrollment actions ────────────────────────────────────────────────────────
-const tagApplication = async () => {
-    try {
-        const id = selectedUser.value.id
-        await axios.post(`${props.baseUrl}/tag/${id}`)
-        showSnackbar('Tagged as officially enrolled.')
-        users.value = users.value.filter(u => u.id !== id)
-        selectedUser.value = null
-        await Promise.all([fetchUsers(), fetchStats()])
-    } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to tag application.')
-    }
+// ── Enrollment Reason Modal Actions (Separation of Duties) ────────────────────
+const showReasonModal    = ref(false)
+const reasonModalAction  = ref('tag')
+const isReasonSubmitting = ref(false)
+const reasonErrorMessage = ref('')
+
+const openTagModal = () => {
+    reasonModalAction.value = 'tag'
+    reasonErrorMessage.value = ''
+    showReasonModal.value = true
 }
 
-const untagApplication = async () => {
-    try {
-        await axios.post(`${props.baseUrl}/untag/${selectedUser.value.id}`)
-        showSnackbar('Reverted to temporary enrolled.')
-        selectedUser.value = null
-        await Promise.all([fetchUsers(), fetchStats()])
-    } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to untag application.')
+const openUntagModal = () => {
+    reasonModalAction.value = 'untag'
+    reasonErrorMessage.value = ''
+    showReasonModal.value = true
+}
+
+const handleReasonConfirm = async (reason) => {
+    if (!selectedUser.value?.id) return
+    isReasonSubmitting.value = true
+    reasonErrorMessage.value = ''
+
+    if (reasonModalAction.value === 'tag') {
+        try {
+            const taggedId = selectedUser.value.id
+            await axios.post(`${props.baseUrl}/tag/${taggedId}`, { reason })
+            showSnackbar('Tagged as Enrolled', 'success')
+            showReasonModal.value = false
+
+            users.value = users.value.filter(u => u.id !== taggedId)
+            selectedUser.value = null
+
+            await fetchUsers()
+            await fetchStats()
+        } catch (e) {
+            console.error('Tag failed:', e)
+            const msg = e.response?.data?.message ||
+                e.response?.data?.errors?.reason?.[0] ||
+                'Failed to tag application'
+            reasonErrorMessage.value = msg
+            showSnackbar(msg, 'error')
+            if ([400, 409, 422].includes(e.response?.status)) {
+                showReasonModal.value = false
+                await fetchUsers()
+                await fetchStats()
+                if (selectedUser.value?.id) {
+                    await selectUser({ id: selectedUser.value.id, ...selectedUser.value })
+                }
+            }
+        } finally {
+            isReasonSubmitting.value = false
+        }
+    } else {
+        try {
+            await axios.post(`${props.baseUrl}/untag/${selectedUser.value.id}`, { reason })
+            showSnackbar('Reverted to temporary enrolled', 'success')
+            showReasonModal.value = false
+            selectedUser.value = null
+            await fetchUsers()
+            await fetchStats()
+        } catch (e) {
+            console.error('Untag failed:', e)
+            const msg = e.response?.data?.message ||
+                e.response?.data?.errors?.reason?.[0] ||
+                'Failed to untag application'
+            reasonErrorMessage.value = msg
+            showSnackbar(msg, 'error')
+            if ([400, 409, 422].includes(e.response?.status)) {
+                showReasonModal.value = false
+                await fetchUsers()
+                await fetchStats()
+                if (selectedUser.value?.id) {
+                    await selectUser({ id: selectedUser.value.id, ...selectedUser.value })
+                }
+            }
+        } finally {
+            isReasonSubmitting.value = false
+        }
     }
 }
 
@@ -218,21 +361,32 @@ const totalApplicationsCount = computed(() =>
     <RecordStaffLayout>
 
         <!-- ── Snackbar ──────────────────────────────────────────────── -->
-        <Transition
-            enter-active-class="transition duration-200 ease-out"
-            enter-from-class="translate-y-3 opacity-0"
-            enter-to-class="translate-y-0 opacity-100"
-            leave-active-class="transition duration-150 ease-in"
-            leave-from-class="translate-y-0 opacity-100"
-            leave-to-class="translate-y-3 opacity-0"
-        >
-            <div
-                v-if="snackbar.visible"
-                role="status"
-                aria-live="polite"
-                class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] px-5 py-3 rounded-xl shadow-lg bg-gray-900 dark:bg-gray-100 text-white dark:text-gray-900 text-sm font-medium pointer-events-none"
-            >{{ snackbar.message }}</div>
-        </Transition>
+        <Teleport to="body">
+            <Transition
+                enter-active-class="transition duration-200 ease-out"
+                enter-from-class="translate-y-3 opacity-0"
+                enter-to-class="translate-y-0 opacity-100"
+                leave-active-class="transition duration-150 ease-in"
+                leave-from-class="translate-y-0 opacity-100"
+                leave-to-class="translate-y-3 opacity-0"
+            >
+                <div
+                    v-if="snackbar.visible"
+                    role="status"
+                    aria-live="polite"
+                    class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[99999] px-5 py-3 rounded-xl shadow-2xl text-white text-sm font-medium flex items-center gap-3 pointer-events-auto"
+                    :class="snackbar.type === 'error' ? 'bg-red-600 dark:bg-red-700' : 'bg-gray-900 dark:bg-gray-800'"
+                >
+                    <svg v-if="snackbar.type !== 'error'" class="w-4 h-4 text-green-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <svg v-else class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    {{ snackbar.message }}
+                </div>
+            </Transition>
+        </Teleport>
 
         <div class="dash-shell-scroll space-y-6 pb-8">
 
@@ -482,17 +636,44 @@ const totalApplicationsCount = computed(() =>
                     <h4 class="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Enrollment Actions</h4>
 
                     <!-- Current enrollment status -->
-                    <div class="flex items-center justify-between px-3 py-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg">
+                    <div class="flex items-center justify-between px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg">
                         <span class="text-xs text-gray-600 dark:text-gray-400">Status</span>
                         <span class="stage-badge" :class="enrollmentBadgeClass(selectedUser?.application?.enrollment_status)">
                             {{ selectedUser?.application?.enrollment_status === 'officially_enrolled' ? 'Officially Enrolled' : 'Pending' }}
                         </span>
                     </div>
 
-                    <!-- Tag as enrolled -->
+                    <!-- Start Review / review status -->
+                    <div v-if="!isEnrollmentCompleted">
+                        <div v-if="!hasStartedReview">
+                            <button
+                                @click="startReview"
+                                :disabled="isStartingReview"
+                                class="w-full px-4 py-2.5 bg-[#9E122C] hover:bg-[#800918] text-white rounded-lg transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2 disabled:opacity-50"
+                            >
+                                <svg v-if="isStartingReview" class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                                </svg>
+                                <svg v-else class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                {{ isStartingReview ? 'Starting…' : 'Start Review' }}
+                            </button>
+                        </div>
+                        <div v-else class="flex items-center gap-2 px-3 py-2 bg-sky-50 dark:bg-sky-900/20 border border-sky-200 dark:border-sky-700/40 rounded-lg text-xs text-sky-700 dark:text-sky-300 justify-between">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                Review started {{ new Date(reviewStartTime).toLocaleTimeString() }}
+                            </div>
+                            <button @click="cancelReview" :disabled="isCancellingReview" class="text-xs font-semibold hover:underline text-red-600 dark:text-red-400 disabled:opacity-50">
+                                {{ isCancellingReview ? 'Cancelling…' : 'Cancel' }}
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tag as enrolled — only after Start Review -->
                     <button
-                        v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled'"
-                        @click="tagApplication"
+                        v-if="selectedUser?.application?.enrollment_status !== 'officially_enrolled' && hasStartedReview"
+                        @click="openTagModal"
                         class="w-full px-4 py-2.5 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
@@ -501,7 +682,8 @@ const totalApplicationsCount = computed(() =>
 
                     <!-- Untag / revert -->
                     <button
-                        @click="untagApplication"
+                        v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled'"
+                        @click="openUntagModal"
                         class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
@@ -513,6 +695,31 @@ const totalApplicationsCount = computed(() =>
 
         <!-- ── ImageViewer ───────────────────────────────────────────── -->
         <ImageViewer :show="showImageModal" :src="previewImage" :alt="previewAlt" @close="closeImageModal"/>
+
+        <!-- ── Cancel review confirm ─────────────────────────────────── -->
+        <ChangesConfirmationModal
+            :show="showCancelReviewModal"
+            title="Cancel Review?"
+            subtitle="This will clear the review start time. The applicant will remain in your queue."
+            confirm-text="Yes, Cancel"
+            cancel-text="Keep Reviewing"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isCancellingReview"
+            @confirm="confirmCancelReview"
+            @cancel="showCancelReviewModal = false"
+        />
+
+            <!-- ── EnrollmentReasonModal ─────────────────────────────────── -->
+        <EnrollmentReasonModal
+            :show="showReasonModal"
+            :action-type="reasonModalAction"
+            :applicant-name="selectedUser ? `${selectedUser.firstname || ''} ${selectedUser.lastname || ''}`.trim() : 'Applicant'"
+            :loading="isReasonSubmitting"
+            :error-message="reasonErrorMessage"
+            @close="showReasonModal = false"
+            @confirm="handleReasonConfirm"
+        />
 
     </RecordStaffLayout>
 </template>
