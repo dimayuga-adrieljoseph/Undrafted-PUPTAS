@@ -201,6 +201,9 @@ onMounted(() => {
 	fetchReportData(1)
 	fetchSisSchoolYears()
 	fetchServiceTimeKpi()
+	if (activeTab.value === 'kpi') {
+		fetchKpiData()
+	}
 })
 
 const downloadPdf = () => {
