@@ -471,6 +471,9 @@ class AuditLogController extends Controller
                 return response()->json(['summary' => 'DeepSeek API Key is not configured in the environment.'], 500);
             }
 
+            // --- Latency tracking: start timer just before the API call ---
+            $callStart = microtime(true);
+
             $response = \Illuminate\Support\Facades\Http::withHeaders([
                 'Authorization' => 'Bearer ' . $apiKey,
                 'Content-Type' => 'application/json',
@@ -484,19 +487,27 @@ class AuditLogController extends Controller
                 'max_tokens' => 1500,
             ]);
 
+            // Capture wall-clock latency regardless of outcome
+            $latencyMs = (int) round((microtime(true) - $callStart) * 1000);
+
             if ($response->successful()) {
                 $result = $response->json();
                 $summary = $result['choices'][0]['message']['content'] ?? 'Failed to generate summary.';
-                
-                // Save to history
-                AiAnalyticsHistory::create([
-                    'user_id' => auth()->id(),
+
+                // Save to history — including the measured latency
+                $record = AiAnalyticsHistory::create([
+                    'user_id'    => auth()->id(),
                     'start_date' => $startDate,
-                    'end_date' => $endDate,
-                    'summary' => $summary,
+                    'end_date'   => $endDate,
+                    'summary'    => $summary,
+                    'latency_ms' => $latencyMs,
                 ]);
 
-                return response()->json(['summary' => $summary]);
+                return response()->json([
+                    'summary'    => $summary,
+                    'history_id' => $record->id,
+                    'latency_ms' => $latencyMs,
+                ]);
             } else {
                 \Illuminate\Support\Facades\Log::error('DeepSeek API Error: ' . $response->body());
                 return response()->json(['summary' => 'Error communicating with AI service. Details: ' . $response->body()], 500);
@@ -528,5 +539,70 @@ class AuditLogController extends Controller
         $history->delete();
         
         return response()->json(['success' => true]);
+    }
+
+    /**
+     * Record thumbs-up / thumbs-down feedback for an AI analysis.
+     * Called from the AuditLogAiModal after the summary is shown.
+     */
+    public function submitFeedback(Request $request, $id)
+    {
+        $request->validate([
+            'feedback' => 'required|in:positive,negative',
+        ]);
+
+        $history = AiAnalyticsHistory::findOrFail($id);
+        $history->update(['feedback' => $request->feedback]);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
+     * Return aggregated AI performance metrics for the SuperAdmin dashboard.
+     *
+     * Metrics returned:
+     *   total_analyses   — total number of AI analyses ever run
+     *   success_rate     — percentage where a summary was saved (all rows = success)
+     *   avg_latency_ms   — average DeepSeek response time in ms
+     *   min_latency_ms   — fastest recorded call
+     *   max_latency_ms   — slowest recorded call
+     *   positive_rate    — % of rated analyses that got a thumbs-up
+     *   rated_count      — how many analyses have been rated (thumbs up or down)
+     *   recent_latencies — last 10 latency values (ms) for a sparkline
+     */
+    public function getMetrics()
+    {
+        $total = AiAnalyticsHistory::count();
+
+        $latencyStats = AiAnalyticsHistory::whereNotNull('latency_ms')
+            ->selectRaw('AVG(latency_ms) as avg_ms, MIN(latency_ms) as min_ms, MAX(latency_ms) as max_ms')
+            ->first();
+
+        $feedbackCounts = AiAnalyticsHistory::whereNotNull('feedback')
+            ->selectRaw('feedback, count(*) as cnt')
+            ->groupBy('feedback')
+            ->pluck('cnt', 'feedback');
+
+        $positiveFeedback = $feedbackCounts['positive'] ?? 0;
+        $negativeFeedback = $feedbackCounts['negative'] ?? 0;
+        $ratedCount       = $positiveFeedback + $negativeFeedback;
+        $positiveRate     = $ratedCount > 0 ? round(($positiveFeedback / $ratedCount) * 100) : null;
+
+        $recentLatencies = AiAnalyticsHistory::whereNotNull('latency_ms')
+            ->orderBy('created_at', 'desc')
+            ->limit(10)
+            ->pluck('latency_ms')
+            ->reverse()
+            ->values();
+
+        return response()->json([
+            'total_analyses'   => $total,
+            'avg_latency_ms'   => $latencyStats->avg_ms ? (int) round($latencyStats->avg_ms) : null,
+            'min_latency_ms'   => $latencyStats->min_ms,
+            'max_latency_ms'   => $latencyStats->max_ms,
+            'positive_rate'    => $positiveRate,
+            'rated_count'      => $ratedCount,
+            'recent_latencies' => $recentLatencies,
+        ]);
     }
 }

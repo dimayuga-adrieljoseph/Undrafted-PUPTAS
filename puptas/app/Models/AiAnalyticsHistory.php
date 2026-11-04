@@ -14,6 +14,12 @@ class AiAnalyticsHistory extends Model
         'start_date',
         'end_date',
         'summary',
+        'latency_ms',
+        'feedback',
+    ];
+
+    protected $casts = [
+        'latency_ms' => 'integer',
     ];
 
     public function user()
