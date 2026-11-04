@@ -11,14 +11,19 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__ . '/../routes/web.php',
         api: __DIR__ . '/../routes/api.php',
         commands: __DIR__ . '/../routes/console.php',
+        channels: __DIR__ . '/../routes/channels.php',
         health: '/up',
     )
     ->withCommands([
         __DIR__ . '/../app/Console/Commands',
     ])
     ->withMiddleware(function (Middleware $middleware) {
-        // Trust proxies for HTTPS detection behind Railway's reverse proxy
-        $middleware->trustProxies(at: '*');
+        // Replace default TrustProxies with TrustRailwayProxy to properly resolve
+        // the client IP from Railway's edge (100.0.0.0/8 private mesh) and protect against spoofing
+        $middleware->replace(
+            \Illuminate\Http\Middleware\TrustProxies::class,
+            \App\Http\Middleware\TrustRailwayProxy::class,
+        );
 
         // Replace Jetstream's ShareInertiaData with a lightweight version
         // to prevent $user->toArray() from loading all relationships on every request
@@ -84,4 +89,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Check IDP Health every minute for the emergency fallback
         $schedule->command('idp:check-health')->everyMinute();
+
+        // Detect suspicious activity patterns every 15 minutes
+        // Rules: brute-force IPs, bulk deletes, off-hours access, PII unmask spikes
+        $schedule->command('audit:detect-suspicious')->everyFifteenMinutes();
     })->create();

@@ -291,6 +291,9 @@ class ConfirmationService
         $user->loadMissing(['testPasser', 'applicantProfile']);
 
         return DB::transaction(function () use ($user, $validated) {
+            // Lock the user row to serialize concurrent submissions from the same user
+            User::lockForUpdate()->find($user->id);
+
             $isOverrideAllowed = false;
             $testPasser = $user->testPasser;
             if ($testPasser) {
@@ -379,6 +382,7 @@ class ConfirmationService
         $existingFile = $this->userFileRepository->firstByUserAndType((string) $user->id, $type);
 
         $existingFilePath = $existingFile?->file_path;
+        $previousOriginalName = $existingFile?->original_name;
 
         // Mark the file as "uploading" in the DB BEFORE the actual storage operation.
         // This makes the backend authoritative — the frontend can poll this status
@@ -461,6 +465,8 @@ class ConfirmationService
         return [
             'message' => 'File reuploaded successfully',
             'file' => FileMapper::buildFilePayload($userFile, true),
+            'previous_original_name' => $previousOriginalName,
+            'new_original_name' => $userFile->original_name,
         ];
     }
 

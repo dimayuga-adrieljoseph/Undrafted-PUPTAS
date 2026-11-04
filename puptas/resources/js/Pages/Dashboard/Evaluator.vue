@@ -18,7 +18,7 @@
 -->
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
-import { Head, router } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import { LineChart } from 'vue-chart-3'
 import {
     Chart as ChartJS, LineController, LineElement,
@@ -52,6 +52,7 @@ const isDocEval  = computed(() => currentStage.value === 'document_evaluator')
 const stageLabel = computed(() => isDocEval.value ? 'Document Evaluation' : 'Grade Evaluation')
 const stageHex   = computed(() => isDocEval.value ? '#D97706' : '#7C3AED')
 const isAdminOrSuperAdmin = computed(() => [2, 7].includes(props.user?.role_id))
+const viewAllLink = computed(() => currentStage.value === 'document_evaluator' ? '/document-evaluator-applications' : `/evaluator-applications?stage=${currentStage.value}`)
 
 // ── Auto-refresh (10 s) ───────────────────────────────────────────────────────
 let autoRefreshTimer = null
@@ -156,7 +157,7 @@ const showToast = (msg, type = 'success') => {
     toastMsg.value     = msg
     toastType.value    = type
     toastVisible.value = true
-    toastTimer = setTimeout(() => { toastVisible.value = false }, 3500)
+    toastTimer = setTimeout(() => { toastVisible.value = false }, 5000)
 }
 
 // ── Review workflow state ─────────────────────────────────────────────────────
@@ -216,10 +217,25 @@ const startReview = async () => {
                     ...selectedUser.value, ...d,
                     application: { ...d.application, processes: d.application?.processes || [] },
                 }
-                showToast('Review was already started.')
+                refreshDashboard()
+                showToast(err.response?.data?.message || 'Review was already started.', 'error')
             } catch { /* ignore */ }
         } else {
-            showToast(err.response?.data?.message || 'Failed to start review.', 'error')
+            const msg = err.response?.data?.message || 'Failed to start review.'
+            showToast(msg, 'error')
+            if ([400, 409, 422].includes(err.response?.status)) {
+                refreshDashboard()
+                if (selectedUser.value?.id) {
+                    try {
+                        const refetch = await axios.get(`/dashboard/user-files/${selectedUser.value.id}?stage=${currentStage.value}`)
+                        const d = refetch.data.user
+                        selectedUser.value = {
+                            ...selectedUser.value, ...d,
+                            application: { ...d.application, processes: d.application?.processes || [] },
+                        }
+                    } catch { /* ignore */ }
+                }
+            }
         }
     } finally {
         isStartingReview.value = false
@@ -244,8 +260,23 @@ const confirmCancelReview = async () => {
         }
         showToast('Review cancelled.', 'info')
         showCancelModal.value = false
+        refreshDashboard()
     } catch (err) {
-        showToast(err.response?.data?.message || 'Failed to cancel review.', 'error')
+        const msg = err.response?.data?.message || 'Failed to cancel review.'
+        showToast(msg, 'error')
+        if ([400, 409, 422].includes(err.response?.status)) {
+            refreshDashboard()
+            if (selectedUser.value?.id) {
+                try {
+                    const refetch = await axios.get(`/dashboard/user-files/${selectedUser.value.id}?stage=${currentStage.value}`)
+                    const d = refetch.data.user
+                    selectedUser.value = {
+                        ...selectedUser.value, ...d,
+                        application: { ...d.application, processes: d.application?.processes || [] },
+                    }
+                } catch { /* ignore */ }
+            }
+        }
     } finally {
         isCancellingReview.value = false
     }
@@ -263,6 +294,7 @@ const promptReturn = () => {
 }
 
 const submitReturn = async () => {
+    evaluationError.value = ''
     if (returnNoteCharCount.value > 400) {
         evaluationError.value = 'The reason cannot exceed 400 characters.'
         showReturnModal.value = false
@@ -283,13 +315,29 @@ const submitReturn = async () => {
         closeUserCard()
     } catch (err) {
         showReturnModal.value = false
-        evaluationError.value = err.response?.data?.message || 'Action failed.'
+        const msg = err.response?.data?.message || err.response?.data?.errors?.note?.[0] || 'Action failed.'
+        evaluationError.value = msg
+        showToast(msg, 'error')
+        if ([400, 409, 422].includes(err.response?.status)) {
+            refreshDashboard()
+            if (selectedUser.value?.id) {
+                try {
+                    const refetch = await axios.get(`/dashboard/user-files/${selectedUser.value.id}?stage=${currentStage.value}`)
+                    const d = refetch.data.user
+                    selectedUser.value = {
+                        ...selectedUser.value, ...d,
+                        application: { ...d.application, processes: d.application?.processes || [] },
+                    }
+                } catch { /* ignore */ }
+            }
+        }
     } finally {
         isSubmitting.value = false
     }
 }
 
 const submitPass = async () => {
+    evaluationError.value = ''
     isSubmitting.value = true
     try {
         await axios.post(`/evaluator/pass-application/${selectedUser.value.id}?stage=${currentStage.value}`, { note: '' })
@@ -298,7 +346,22 @@ const submitPass = async () => {
         showToast('Applicant passed successfully!')
     } catch (err) {
         showPassModal.value = false
-        evaluationError.value = err.response?.data?.message || 'Failed to pass application.'
+        const msg = err.response?.data?.message || 'Failed to pass application.'
+        evaluationError.value = msg
+        showToast(msg, 'error')
+        if ([400, 409, 422].includes(err.response?.status)) {
+            refreshDashboard()
+            if (selectedUser.value?.id) {
+                try {
+                    const refetch = await axios.get(`/dashboard/user-files/${selectedUser.value.id}?stage=${currentStage.value}`)
+                    const d = refetch.data.user
+                    selectedUser.value = {
+                        ...selectedUser.value, ...d,
+                        application: { ...d.application, processes: d.application?.processes || [] },
+                    }
+                } catch { /* ignore */ }
+            }
+        }
     } finally {
         isSubmitting.value = false
     }
@@ -363,6 +426,41 @@ const chartOptions = {
 <template>
     <Head :title="isDocEval ? 'Document Evaluation' : 'Grade Evaluation'" />
     <EvaluatorLayout>
+        <!-- Success/Error Toast Notification -->
+        <Teleport to="body">
+            <transition
+                enter-active-class="transition ease-out duration-300"
+                enter-from-class="transform opacity-0 translate-y-[-1rem]"
+                enter-to-class="transform opacity-100 translate-y-0"
+                leave-active-class="transition ease-in duration-200"
+                leave-from-class="transform opacity-100 translate-y-0"
+                leave-to-class="transform opacity-0 translate-y-[-1rem]"
+            >
+                <div v-if="toastVisible" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[99999] w-full max-w-md px-4 pointer-events-auto">
+                    <div :class="['rounded-lg shadow-2xl overflow-hidden border', toastType === 'success' ? 'bg-green-50 dark:bg-green-900 border-green-500 dark:border-green-400' : 'bg-red-50 dark:bg-red-900 border-red-500 dark:border-red-400']">
+                        <div class="p-4 flex items-start">
+                            <svg v-if="toastType === 'success'" class="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <svg v-else class="w-5 h-5 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="ml-3 w-0 flex-1 pt-0.5">
+                                <p :class="['text-sm font-medium', toastType === 'success' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200']">{{ toastMsg }}</p>
+                            </div>
+                            <div class="ml-4 flex-shrink-0 flex">
+                                <button @click="toastVisible = false" :class="['rounded-md inline-flex focus:outline-none', toastType === 'success' ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600']">
+                                    <span class="sr-only">Close</span>
+                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
 
         <!-- ── Toast ──────────────────────────────────────────────────────── -->
         <Transition
@@ -455,7 +553,12 @@ const chartOptions = {
                     <!-- Queue header -->
                     <div class="px-5 pt-5 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
                         <div>
-                            <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pending Queue</h2>
+                            <div class="flex items-center gap-3">
+                                <h2 class="text-base font-semibold text-gray-900 dark:text-white">Pending Queue</h2>
+                                <Link :href="viewAllLink" class="text-xs text-maroon-light hover:text-maroon font-medium transition dark:text-red-400 dark:hover:text-red-300">
+                                    View All
+                                </Link>
+                            </div>
                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
                                 {{ filteredApplicants.length }} applicant{{ filteredApplicants.length !== 1 ? 's' : '' }} — click a row to open evaluation
                             </p>
@@ -576,13 +679,13 @@ const chartOptions = {
                         <div class="relative shrink-0">
                             <button
                                 @click="showDateFilter = !showDateFilter"
-                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
+                                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition"
                                 aria-label="Open date range filter"
                             >
                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                 Filter
                             </button>
-                            <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
+                            <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
                                 <div class="flex items-center justify-between mb-3">
                                     <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Date range</span>
                                     <button @click="showDateFilter = false" class="text-gray-400 hover:text-gray-600 p-0.5 rounded" aria-label="Close date filter"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -674,7 +777,7 @@ const chartOptions = {
 
                     <!-- Evaluation in progress -->
                     <template v-if="!isEvaluationCompleted">
-                        <div v-if="!isEvaluating" class="flex gap-2">
+                        <div v-if="hasStartedReview && !isEvaluating" class="flex gap-2">
                             <button
                                 @click="showPassModal = true"
                                 class="flex-1 px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-medium text-xs min-h-[36px]"
@@ -719,9 +822,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showCancelModal"
             title="Cancel Review?"
-            message="This will clear the review start time. The application will remain in your queue."
-            confirm-label="Yes, Cancel"
-            cancel-label="Keep Reviewing"
+            subtitle="This will clear the review start time. The application will remain in your queue."
+            confirm-text="Yes, Cancel"
+            cancel-text="Keep Reviewing"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isCancellingReview"
             @confirm="confirmCancelReview"
             @cancel="showCancelModal = false"
         />
@@ -730,9 +836,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showPassModal"
             title="Pass Application?"
-            :message="`This will mark the application as passed and forward it to the ${isDocEval ? 'grade evaluation' : 'interview'} stage.`"
-            confirm-label="Yes, Pass"
-            cancel-label="Cancel"
+            :subtitle="`This will mark the application as passed and forward it to the ${isDocEval ? 'grade evaluation' : 'interview'} stage.`"
+            confirm-text="Yes, Pass"
+            cancel-text="Cancel"
+            confirm-button-class="bg-green-600 hover:bg-green-700 text-white"
+            :hide-table="true"
+            :loading="isSubmitting"
             @confirm="submitPass"
             @cancel="showPassModal = false"
         />
@@ -741,9 +850,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showReturnModal"
             title="Flag Application?"
-            :message="`This will flag the application and notify the ${isDocEval ? 'Guidance Office' : 'Admissions Office'}.`"
-            confirm-label="Yes, Flag"
-            cancel-label="Cancel"
+            :subtitle="`This will flag the application and notify the ${isDocEval ? 'Guidance Office' : 'Admissions Office'}.`"
+            confirm-text="Yes, Flag"
+            cancel-text="Cancel"
+            confirm-button-class="bg-amber-600 hover:bg-amber-700 text-white"
+            :hide-table="true"
+            :loading="isSubmitting"
             @confirm="submitReturn"
             @cancel="showReturnModal = false"
         />

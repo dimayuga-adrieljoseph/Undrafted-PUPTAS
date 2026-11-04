@@ -35,7 +35,7 @@ const copyToClipboard = async (text, type) => {
                 <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" />
 
                 <!-- Modal -->
-                <div class="relative w-full max-w-lg bg-white dark:bg-gray-900 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div class="bg-white dark:bg-gray-900 relative w-full max-w-lg rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden">
 
                     <!-- Warning Banner -->
                     <div class="bg-amber-50 dark:bg-amber-900/30 border-b border-amber-200 dark:border-amber-700 px-6 py-4 flex items-start gap-3">

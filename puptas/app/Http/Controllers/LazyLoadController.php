@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Models\UserFile;
 use App\Helpers\FileMapper;
+use App\Support\InterviewerStageGuard;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
@@ -16,7 +17,34 @@ use Illuminate\Http\JsonResponse;
  */
 class LazyLoadController extends Controller
 {
-    private const STAFF_ROLE_IDS = [2, 3, 4, 5, 6, 7];
+    private const STAFF_ROLE_IDS = [2, 3, 4, 5, 6, 7, 8];
+
+    /**
+     * Enforce program scoping for role 3 (Document Evaluator) only.
+     * Roles 2, 4 (Interviewer), 7 (SuperAdmin), 8 (Grade Evaluator), 5 (Medical), 6 (Registrar) are exempt.
+     * If the applicant has several applications, access is allowed if ANY program is in the user's assigned programs.
+     */
+    private function checkProgramScoping(int $userId): ?JsonResponse
+    {
+        $user = auth()->user();
+        if (!$user || $user->role_id !== \App\Enums\RoleId::DocumentEvaluator->value) {
+            return null;
+        }
+
+        $assignedProgramIds = $user->programs()->pluck('programs.id')->toArray();
+        $applicantProgramIds = \App\Models\Application::where('user_id', (string) $userId)
+            ->whereNotNull('program_id')
+            ->pluck('program_id')
+            ->toArray();
+
+        if (empty(array_intersect($applicantProgramIds, $assignedProgramIds))) {
+            return response()->json([
+                'message' => 'You are not authorized to evaluate applicants for this program.',
+            ], 403);
+        }
+
+        return null;
+    }
 
     /**
      * Load a single document file URL
@@ -31,6 +59,14 @@ class LazyLoadController extends Controller
             // Verify staff access
             if (!auth()->check() || !in_array(auth()->user()->role_id, self::STAFF_ROLE_IDS)) {
                 return response()->json(['message' => 'Unauthorized access'], 403);
+            }
+
+            if ($scopingError = $this->checkProgramScoping($userId)) {
+                return $scopingError;
+            }
+
+            if ($stageError = InterviewerStageGuard::check($userId)) {
+                return $stageError;
             }
 
             // Find the file
@@ -89,6 +125,14 @@ class LazyLoadController extends Controller
             // Verify staff access
             if (!auth()->check() || !in_array(auth()->user()->role_id, self::STAFF_ROLE_IDS)) {
                 return response()->json(['message' => 'Unauthorized access'], 403);
+            }
+
+            if ($scopingError = $this->checkProgramScoping($userId)) {
+                return $scopingError;
+            }
+
+            if ($stageError = InterviewerStageGuard::check($userId)) {
+                return $stageError;
             }
 
             $fileTypes = $request->input('fileTypes', []);
@@ -177,6 +221,14 @@ class LazyLoadController extends Controller
             // Verify staff access
             if (!auth()->check() || !in_array(auth()->user()->role_id, self::STAFF_ROLE_IDS)) {
                 return response()->json(['message' => 'Unauthorized access'], 403);
+            }
+
+            if ($scopingError = $this->checkProgramScoping($userId)) {
+                return $scopingError;
+            }
+
+            if ($stageError = InterviewerStageGuard::check($userId)) {
+                return $stageError;
             }
 
             $user = User::with('grades')->find($userId);

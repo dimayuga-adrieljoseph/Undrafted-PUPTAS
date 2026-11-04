@@ -2,8 +2,10 @@
 
 namespace App\Observers;
 
+use App\Events\ApplicantQueueUpdated;
 use App\Models\ApplicationProcess;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class ApplicationProcessObserver
 {
@@ -13,6 +15,7 @@ class ApplicationProcessObserver
     public function created(ApplicationProcess $applicationProcess): void
     {
         $this->clearDashboardCache();
+        $this->fireApplicantQueueUpdated($applicationProcess);
     }
 
     /**
@@ -21,6 +24,7 @@ class ApplicationProcessObserver
     public function updated(ApplicationProcess $applicationProcess): void
     {
         $this->clearDashboardCache();
+        $this->fireApplicantQueueUpdated($applicationProcess);
     }
 
     /**
@@ -45,6 +49,30 @@ class ApplicationProcessObserver
     public function forceDeleted(ApplicationProcess $applicationProcess): void
     {
         $this->clearDashboardCache();
+    }
+
+    /**
+     * Fire the ApplicantQueueUpdated broadcast event.
+     * Errors are caught and logged so broadcast failures never affect the originating DB write.
+     */
+    protected function fireApplicantQueueUpdated(ApplicationProcess $applicationProcess): void
+    {
+        try {
+            $application = $applicationProcess->application;
+            $pipelineStatus = $application->pipeline_status ?? 'unknown';
+
+            event(new ApplicantQueueUpdated(
+                stage: $applicationProcess->stage,
+                pipeline_status: $pipelineStatus,
+                application_id: $applicationProcess->application_id,
+            ));
+        } catch (\Throwable $e) {
+            Log::error('[Broadcast] ApplicantQueueUpdated failed', [
+                'application_process_id' => $applicationProcess->id,
+                'stage'                  => $applicationProcess->stage,
+                'error'                  => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

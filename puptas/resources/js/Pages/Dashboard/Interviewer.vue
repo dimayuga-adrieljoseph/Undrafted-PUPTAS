@@ -150,7 +150,7 @@ let   snackTimer   = null
 const showSnackbar = (msg, type = 'success') => {
     if (snackTimer) clearTimeout(snackTimer)
     snackbar.value = { visible: true, message: msg, type }
-    snackTimer = setTimeout(() => { snackbar.value.visible = false }, 3500)
+    snackTimer = setTimeout(() => { snackbar.value.visible = false }, 5000)
 }
 
 // ── Interview workflow ────────────────────────────────────────────────────────
@@ -192,7 +192,22 @@ const confirmCancelInterview = async () => {
         showSnackbar('Interview cancelled.', 'info')
         showCancelModal.value = false
     } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to cancel interview.', 'error')
+        console.error('Cancel interview failed:', e)
+        const msg = e.response?.data?.message || 'Failed to cancel interview.'
+        showSnackbar(msg, 'error')
+        if ([400, 409, 422].includes(e.response?.status)) {
+            showCancelModal.value = false
+            router.reload({
+                only: ['pendingUsers', 'summary', 'assignedPrograms'],
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (selectedUser.value?.id) {
+                        selectUser(selectedUser.value)
+                    }
+                }
+            })
+        }
     } finally {
         isCancellingInterview.value = false
     }
@@ -206,19 +221,35 @@ const promptAccept = () => {
 
 const acceptApplication = async () => {
     isSubmitting.value = true
+    const acceptedProgramId = selectedProgramId.value
     try {
         await axios.post(`/interviewer-dashboard/accept/${selectedUser.value.id}`, {
-            program_id: selectedProgramId.value,
+            program_id: acceptedProgramId,
             start_time: interviewStartTime.value,
             notes:      interviewNotes.value,
         })
-        showSnackbar('Application accepted.', 'success')
-        decrementLocalSlot(selectedProgramId.value)
+        showSnackbar('Application accepted successfully', 'success')
+        decrementLocalSlot(acceptedProgramId)
         closeUserCard()
         showAcceptModal.value = false
         router.reload({ only: ['pendingUsers', 'summary', 'assignedPrograms'] })
     } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to accept application.', 'error')
+        console.error('Accept failed:', e)
+        const msg = e.response?.data?.message || 'Failed to accept application'
+        showSnackbar(msg, 'error')
+        if ([400, 409, 422].includes(e.response?.status)) {
+            showAcceptModal.value = false
+            router.reload({
+                only: ['pendingUsers', 'summary', 'assignedPrograms'],
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (selectedUser.value?.id) {
+                        selectUser(selectedUser.value)
+                    }
+                }
+            })
+        }
     } finally {
         isSubmitting.value = false
     }
@@ -238,12 +269,27 @@ const rejectApplication = async () => {
             start_time: interviewStartTime.value,
             notes:      interviewNotes.value,
         })
-        showSnackbar('Application rejected.', 'success')
+        showSnackbar('Application rejected successfully', 'success')
         closeUserCard()
         showRejectModal.value = false
         router.reload({ only: ['pendingUsers', 'summary', 'assignedPrograms'] })
     } catch (e) {
-        showSnackbar(e.response?.data?.message || 'Failed to reject application.', 'error')
+        console.error('Reject failed:', e)
+        const msg = e.response?.data?.message || 'Failed to reject application'
+        showSnackbar(msg, 'error')
+        if ([400, 409, 422].includes(e.response?.status)) {
+            showRejectModal.value = false
+            router.reload({
+                only: ['pendingUsers', 'summary', 'assignedPrograms'],
+                preserveState: true,
+                preserveScroll: true,
+                onSuccess: () => {
+                    if (selectedUser.value?.id) {
+                        selectUser(selectedUser.value)
+                    }
+                }
+            })
+        }
     } finally {
         isSubmitting.value = false
     }
@@ -295,6 +341,41 @@ const chartOptions = {
 <template>
     <Head title="Interview Dashboard" />
     <InterviewerLayout>
+        <!-- Toast / Snackbar Notification -->
+        <Teleport to="body">
+            <transition
+                enter-active-class="transition ease-out duration-300"
+                enter-from-class="transform opacity-0 translate-y-[-1rem]"
+                enter-to-class="transform opacity-100 translate-y-0"
+                leave-active-class="transition ease-in duration-200"
+                leave-from-class="transform opacity-100 translate-y-0"
+                leave-to-class="transform opacity-0 translate-y-[-1rem]"
+            >
+                <div v-if="snackbar.visible" class="fixed top-4 left-1/2 transform -translate-x-1/2 z-[99999] w-full max-w-md px-4 pointer-events-auto">
+                    <div :class="['rounded-lg shadow-2xl overflow-hidden border', snackbar.type === 'success' ? 'bg-green-50 dark:bg-green-900 border-green-500 dark:border-green-400' : 'bg-red-50 dark:bg-red-900 border-red-500 dark:border-red-400']">
+                        <div class="p-4 flex items-start">
+                            <svg v-if="snackbar.type === 'success'" class="w-5 h-5 text-green-500 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <svg v-else class="w-5 h-5 text-red-500 dark:text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <div class="ml-3 w-0 flex-1 pt-0.5">
+                                <p :class="['text-sm font-medium', snackbar.type === 'success' ? 'text-green-800 dark:text-green-200' : 'text-red-800 dark:text-red-200']">{{ snackbar.message }}</p>
+                            </div>
+                            <div class="ml-4 flex-shrink-0 flex">
+                                <button @click="snackbar.visible = false" :class="['rounded-md inline-flex focus:outline-none', snackbar.type === 'success' ? 'text-green-500 hover:text-green-600' : 'text-red-500 hover:text-red-600']">
+                                    <span class="sr-only">Close</span>
+                                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
 
         <!-- ── Snackbar ──────────────────────────────────────────────── -->
         <Transition
@@ -501,11 +582,11 @@ const chartOptions = {
                                 <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Daily overview</p>
                             </div>
                             <div class="relative shrink-0">
-                                <button @click="showDateFilter = !showDateFilter" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 transition" aria-label="Open date range filter">
+                                <button @click="showDateFilter = !showDateFilter" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 dark:border-gray-700 text-xs font-medium text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-700 transition" aria-label="Open date range filter">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
                                     Filter
                                 </button>
-                                <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
+                                <div v-if="showDateFilter" class="absolute right-0 mt-1.5 w-60 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 rounded-xl shadow-lg z-20 p-4">
                                     <div class="flex items-center justify-between mb-3">
                                         <span class="text-xs font-semibold text-gray-700 dark:text-gray-300">Date range</span>
                                         <button @click="showDateFilter = false" class="text-gray-400 hover:text-gray-600 p-0.5 rounded" aria-label="Close date filter"><svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></button>
@@ -556,7 +637,7 @@ const chartOptions = {
             </div>
 
             <!-- ── Quick actions ─────────────────────────────────────── -->
-            <div class="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-card shadow-card p-5">
+            <div class="border border-gray-200 dark:border-gray-800 rounded-card shadow-card p-5">
                 <h2 class="text-sm font-semibold text-gray-900 dark:text-white mb-4">Quick Actions</h2>
                 <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
                     <a
@@ -642,8 +723,8 @@ const chartOptions = {
                         ></textarea>
                     </div>
 
-                    <!-- Accept / Reject -->
-                    <div class="flex gap-2">
+                    <!-- Accept / Reject — only available after interview is started -->
+                    <div v-if="interviewStartTime" class="flex gap-2">
                         <button
                             @click="promptAccept"
                             :disabled="isSubmitting"
@@ -666,10 +747,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showCancelModal"
             title="Cancel Interview?"
-            message="This will clear the interview start time. The applicant will remain in your queue."
-            confirm-label="Yes, Cancel"
-            cancel-label="Keep Going"
-            :is-loading="isCancellingInterview"
+            subtitle="This will clear the interview start time. The applicant will remain in your queue."
+            confirm-text="Yes, Cancel"
+            cancel-text="Keep Going"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isCancellingInterview"
             @confirm="confirmCancelInterview"
             @cancel="showCancelModal = false"
         />
@@ -678,10 +761,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showAcceptModal"
             title="Accept Applicant?"
-            :message="`This will accept the applicant into the selected program and forward to medical processing.`"
-            confirm-label="Yes, Accept"
-            cancel-label="Cancel"
-            :is-loading="isSubmitting"
+            :subtitle="`This will accept the applicant into the selected program and forward to medical processing.`"
+            confirm-text="Yes, Accept"
+            cancel-text="Cancel"
+            confirm-button-class="bg-green-600 hover:bg-green-700 text-white"
+            :hide-table="true"
+            :loading="isSubmitting"
             @confirm="acceptApplication"
             @cancel="showAcceptModal = false"
         />
@@ -690,10 +775,12 @@ const chartOptions = {
         <ChangesConfirmationModal
             :show="showRejectModal"
             title="Reject Applicant?"
-            message="This action cannot be undone. The applicant will be notified."
-            confirm-label="Yes, Reject"
-            cancel-label="Cancel"
-            :is-loading="isSubmitting"
+            subtitle="This action cannot be undone. The applicant will be notified."
+            confirm-text="Yes, Reject"
+            cancel-text="Cancel"
+            confirm-button-class="bg-red-600 hover:bg-red-700 text-white"
+            :hide-table="true"
+            :loading="isSubmitting"
             @confirm="rejectApplication"
             @cancel="showRejectModal = false"
         />

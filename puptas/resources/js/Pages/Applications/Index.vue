@@ -55,6 +55,16 @@ const availablePrograms = ref([]);
 const changeCourseSelectedId = ref("");
 const isChangingCourse = ref(false);
 const courseChangeMessage = ref("");
+const courseChangeIsError = ref(false);
+
+// Snackbar Notification
+const snackbar = ref({ visible: false, message: "", type: "info" });
+let snackbarTimer = null;
+const showSnackbar = (msg, type = "info", duration = 5000) => {
+    snackbar.value = { visible: true, message: msg, type };
+    clearTimeout(snackbarTimer);
+    snackbarTimer = setTimeout(() => { snackbar.value.visible = false; }, duration);
+};
 
 // Fetch programs for Admin/Registrar
 const fetchPrograms = async () => {
@@ -331,24 +341,32 @@ const changeCourse = async () => {
             `/record-dashboard/change-course/${selectedUser.value.id}`,
             { program_id: changeCourseSelectedId.value }
         );
+        courseChangeIsError.value = false;
         courseChangeMessage.value = res.data?.message ?? "Course updated successfully.";
         changeCourseSelectedId.value = "";
 
         // Refresh user details
         await fetchUsers();
         await fetchPrograms(); // Update slot counters
-        const refreshedUser = users.value.find((u) => u.id === selectedUser.value.id);
-        if (refreshedUser) {
-            await selectUser(refreshedUser);
-        } else {
-            selectedUser.value = null;
+        if (selectedUser.value?.id) {
+            await selectUser({ id: selectedUser.value.id, ...selectedUser.value });
         }
     } catch (e) {
         console.error("Course change failed:", e);
-        courseChangeMessage.value =
+        const msg =
             e.response?.data?.message ??
             e.response?.data?.errors?.program_id?.[0] ??
             "Failed to change course.";
+        courseChangeIsError.value = true;
+        courseChangeMessage.value = msg;
+        showSnackbar(msg, "error");
+        if ([400, 409, 422].includes(e.response?.status)) {
+            await fetchUsers();
+            await fetchPrograms();
+            if (selectedUser.value?.id) {
+                await selectUser({ id: selectedUser.value.id, ...selectedUser.value });
+            }
+        }
     } finally {
         isChangingCourse.value = false;
         setTimeout(() => { courseChangeMessage.value = ""; }, 5000);
@@ -433,7 +451,7 @@ const clearFilters = () => {
                     v-model="searchQuery"
                     type="text"
                     placeholder="Search by name..."
-                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
+                    class="w-full pl-10 pr-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-900 dark:text-white focus:ring-2 focus:ring-[#9E122C] focus:border-transparent placeholder-gray-400"
                 />
             </div>
 
@@ -442,7 +460,7 @@ const clearFilters = () => {
                 <!-- Stage filter -->
                 <select
                     v-model="statusFilter"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="">All Stages</option>
                     <option value="document_evaluator">Document Evaluation</option>
@@ -456,7 +474,7 @@ const clearFilters = () => {
                 <!-- Sort key -->
                 <select
                     v-model="sortKey"
-                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-900 text-sm text-gray-700 dark:text-gray-300 focus:ring-2 focus:ring-[#9E122C] dark:text-white"
+                    class="flex-1 min-w-[160px] px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-xl bg-white dark:bg-gray-800 text-sm text-gray-700 dark:text-white focus:ring-2 focus:ring-[#9E122C]"
                 >
                     <option value="lastname">Sort: Last Name</option>
                     <option value="firstname">Sort: First Name</option>
@@ -545,7 +563,7 @@ const clearFilters = () => {
                             </th>
                         </tr>
                     </thead>
-                    <tbody class="bg-white divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
+                    <tbody class="divide-y divide-gray-200 dark:bg-gray-800 dark:divide-gray-700">
                         <!-- Empty state -->
                         <tr v-if="paginatedUsers.length === 0" class="bg-gray-50 dark:bg-gray-900">
                             <td colspan="4" class="px-6 py-12 text-center">
@@ -657,6 +675,7 @@ const clearFilters = () => {
             :available-programs="availablePrograms"
             :is-changing-course="isChangingCourse"
             :course-change-message="courseChangeMessage"
+            :course-change-is-error="courseChangeIsError"
             :change-course-selected-id="changeCourseSelectedId"
             @close="closeUserCard"
             @open-image="openImageModal"
@@ -671,6 +690,19 @@ const clearFilters = () => {
             :alt="previewAlt"
             @close="closeImageModal"
         />
+
+        <!-- Snackbar Notification -->
+        <Teleport to="body">
+            <transition name="fade">
+                <div
+                    v-if="snackbar.visible"
+                    class="fixed bottom-4 left-1/2 transform -translate-x-1/2 px-5 py-3 rounded-xl shadow-2xl z-[99999] text-white font-medium text-sm pointer-events-auto"
+                    :class="snackbar.type === 'error' ? 'bg-red-600 dark:bg-red-700' : 'bg-gray-900 dark:bg-gray-800'"
+                >
+                    {{ snackbar.message }}
+                </div>
+            </transition>
+        </Teleport>
 
     </component>
 </template>

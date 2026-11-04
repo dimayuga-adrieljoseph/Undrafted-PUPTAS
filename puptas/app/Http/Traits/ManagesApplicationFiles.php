@@ -7,6 +7,7 @@ use App\Helpers\FileMapper;
 use App\Models\Application;
 use App\Models\UserFile;
 use App\Models\ApplicationProcess;
+use App\Support\InterviewerStageGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -55,6 +56,12 @@ trait ManagesApplicationFiles
 
             if (!$user) {
                 return response()->json(['message' => 'User not found'], 404);
+            }
+
+            // Program scoping for roles 3 (Document Evaluator) and 4 (Interviewer) only.
+            // Roles 2 (Admin), 7 (SuperAdmin), 8 (Grade Evaluator), 5 (Medical), 6 (Registrar) are exempt.
+            if ($scopingError = $this->checkProgramScoping($user->id)) {
+                return $scopingError;
             }
 
             // Security check: Verify the user's application is at the appropriate stage
@@ -251,6 +258,34 @@ trait ManagesApplicationFiles
     }
 
     /**
+     * Verify program scoping for role 3 (Document Evaluator).
+     * Roles 2, 4 (Interviewer), 5, 6, 7, 8 are exempt from read scoping.
+     * Allow access if ANY of the applicant's applications is in $user->programs().
+     * Zero applications returns 403.
+     */
+    protected function checkProgramScoping($userId): ?\Illuminate\Http\JsonResponse
+    {
+        $authUser = auth()->user();
+        if (!$authUser || $authUser->role_id !== \App\Enums\RoleId::DocumentEvaluator->value) {
+            return null;
+        }
+
+        $assignedProgramIds = $authUser->programs()->pluck('programs.id')->toArray();
+        $applicantProgramIds = \App\Models\Application::where('user_id', (string) $userId)
+            ->whereNotNull('program_id')
+            ->pluck('program_id')
+            ->toArray();
+
+        if (empty(array_intersect($applicantProgramIds, $assignedProgramIds))) {
+            return response()->json([
+                'message' => 'You are not authorized to evaluate applicants for this program.',
+            ], 403);
+        }
+
+        return null;
+    }
+
+    /**
      * Get user grades separately for lazy loading
      * 
      * @param int $id User ID
@@ -272,6 +307,17 @@ trait ManagesApplicationFiles
                     }
                 })
                 ->firstOrFail();
+
+            // Program scoping for role 3 (Document Evaluator) only.
+            // Roles 2 (Admin), 7 (SuperAdmin), 8 (Grade Evaluator), 5 (Medical), 6 (Registrar) are exempt.
+            if ($scopingError = $this->checkProgramScoping($user->id)) {
+                return $scopingError;
+            }
+
+            // Interviewer stage check (role 4): requires interviewer-stage process
+            if ($stageError = InterviewerStageGuard::check($user->id)) {
+                return $stageError;
+            }
 
             return response()->json([
                 'grades' => $user->grades,
@@ -337,6 +383,16 @@ trait ManagesApplicationFiles
         // Wrap all mutations in transaction
         try {
             DB::transaction(function () use ($userId, $fileTypes, $note, $application, $inProgress) {
+                // Re-fetch and lock the process row inside the transaction
+                $freshProcess = ApplicationProcess::lockForUpdate()
+                    ->where('id', $inProgress->id)
+                    ->whereIn('status', ['in_progress', 'returned'])
+                    ->first();
+
+                if (!$freshProcess) {
+                    abort(409, 'This action has already been completed or is not available.');
+                }
+
                 // Only update files if specific files were selected
                 if (!empty($fileTypes)) {
                     UserFile::where('user_id', (string) $userId)
@@ -351,7 +407,7 @@ trait ManagesApplicationFiles
                     'status' => 'returned',
                 ]);
 
-                $inProgress->update([
+                $freshProcess->update([
                     'status' => 'returned',
                     'action' => 'returned',
                     'reviewer_notes' => $note,
@@ -364,6 +420,8 @@ trait ManagesApplicationFiles
             return response()->json([
                 'message' => 'Files returned successfully.',
             ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         } catch (\Throwable $e) {
             \Log::error('Failed to return files', ['stage' => $this->getCurrentStage()]);
             return response()->json([
@@ -392,7 +450,7 @@ trait ManagesApplicationFiles
             return response()->json(['message' => 'Application not found'], 404);
         }
 
-        $assignedProgramIds = Auth::user()->programs()->pluck('programs.id')->toArray();
+        $assignedProgramIds = auth()->user()->programs()->pluck('programs.id')->toArray();
         if (!in_array($application->program_id, $assignedProgramIds)) {
             return response()->json([
                 'message' => 'You are not authorized to return applicants for this program.',
@@ -422,10 +480,20 @@ trait ManagesApplicationFiles
         // Wrap all mutations in transaction
         try {
             DB::transaction(function () use ($application, $inProgress, $request, $files, $userId, $keyMap, &$updatedFiles, &$notFoundFiles) {
+                // Re-fetch and lock the process row inside the transaction
+                $freshProcess = ApplicationProcess::lockForUpdate()
+                    ->where('id', $inProgress->id)
+                    ->whereIn('status', ['in_progress', 'returned'])
+                    ->first();
+
+                if (!$freshProcess) {
+                    abort(409, 'This action has already been completed or is not available.');
+                }
+
                 $application->status = 'returned';
                 $application->save();
 
-                $inProgress->update([
+                $freshProcess->update([
                     'status' => 'returned',
                     'action' => 'returned',
                     'reviewer_notes' => $request->note,
@@ -461,6 +529,8 @@ trait ManagesApplicationFiles
                 'updated_files' => $updatedFiles,
                 'not_found_files' => $notFoundFiles,
             ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            return response()->json(['message' => $e->getMessage()], $e->getStatusCode());
         } catch (\Throwable $e) {
             \Log::error('Failed to return application', ['stage' => $this->getCurrentStage()]);
             return response()->json([

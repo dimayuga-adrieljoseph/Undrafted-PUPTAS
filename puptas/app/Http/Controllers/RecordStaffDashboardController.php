@@ -19,8 +19,11 @@ use App\Services\DashboardService;
 use App\Services\UserService;
 use App\Services\ApplicationService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use App\Http\Requests\ChangeCourseRequest;
+use App\Http\Requests\EnrollmentTagRequest;
+use App\Models\AuditLog;
 
 class RecordStaffDashboardController extends Controller
 {
@@ -75,6 +78,85 @@ class RecordStaffDashboardController extends Controller
         if (!$medicalCompleted) {
             abort(403, 'Cannot proceed - medical stage not completed.');
         }
+    }
+
+    /**
+     * Start a review session for a records-stage applicant.
+     * Sets started_at and reviewed_by so duration can be tracked.
+     */
+    public function startReview($userId)
+    {
+        $this->ensureRole($this->getRoleId());
+
+        $application = Application::where('user_id', (string) $userId)->firstOrFail();
+
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        // Auto-create the records process row if medical is done and none exists yet
+        if (!$recordsProcess) {
+            $medicalCompleted = $application->processes()
+                ->where('stage', 'medical')
+                ->where('status', 'completed')
+                ->exists();
+
+            if (!$medicalCompleted) {
+                return response()->json(['message' => 'Medical stage must be completed before starting records review.'], 403);
+            }
+
+            $recordsProcess = ApplicationProcess::create([
+                'application_id' => $application->id,
+                'stage'          => 'records',
+                'status'         => 'in_progress',
+                'performed_by'   => null,
+            ]);
+        }
+
+        if ($recordsProcess->started_at !== null) {
+            return response()->json(['message' => 'Review already started.', 'started_at' => $recordsProcess->started_at], 409);
+        }
+
+        $now = now();
+        $recordsProcess->update([
+            'started_at'  => $now,
+            'reviewed_by' => auth()->id(),
+        ]);
+
+        return response()->json(['started_at' => $now]);
+    }
+
+    /**
+     * Cancel a records review session (clear started_at / reviewed_by).
+     */
+    public function cancelReview($userId)
+    {
+        $this->ensureRole($this->getRoleId());
+
+        $application = Application::where('user_id', (string) $userId)->firstOrFail();
+
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        if (!$recordsProcess) {
+            return response()->json(['message' => 'No active records process found.'], 404);
+        }
+
+        if ($recordsProcess->reviewed_by === null) {
+            return response()->json(['message' => 'Review has not been started yet.'], 400);
+        }
+
+        $recordsProcess->update([
+            'started_at'  => null,
+            'reviewed_by' => null,
+        ]);
+
+        return response()->json(['message' => 'Review cancelled successfully.']);
     }
 
     /**
@@ -253,7 +335,7 @@ class RecordStaffDashboardController extends Controller
                 },
                 'currentApplication.program:id,code,name,slots',
                 'currentApplication.processes' => function ($query) {
-                    $query->select('id', 'application_id', 'stage', 'status', 'action', 'reviewer_notes', 'created_at')
+                    $query->select('id', 'application_id', 'stage', 'status', 'action', 'reviewer_notes', 'started_at', 'reviewed_by', 'created_at')
                         ->orderBy('created_at', 'desc')
                         ->limit(10);
                 },
@@ -444,7 +526,7 @@ class RecordStaffDashboardController extends Controller
         }
         
         // Call authorization check - Laravel will automatically return 403 if authorization fails
-        $this->authorize('changeCourse', $application);
+        Gate::authorize('changeCourse', $application);
 
         $request->validate([
             'program_id' => 'required|exists:programs,id'
@@ -453,27 +535,33 @@ class RecordStaffDashboardController extends Controller
         $newProgramId = $request->program_id;
 
         if ($application->program_id == $newProgramId) {
-            return response()->json(['message' => 'The selected program is the same as the current program.'], 422);
+            return response()->json(['message' => 'The selected program must be different from the current program.'], 422);
         }
 
         // Perform the update within a database transaction
         DB::beginTransaction();
         try {
+            // Lock application row to prevent parallel duplicate course changes
+            $freshApplication = Application::lockForUpdate()->findOrFail($application->id);
+
+            if ($freshApplication->program_id == $newProgramId) {
+                DB::rollBack();
+                return response()->json(['message' => 'The selected program must be different from the current program.'], 422);
+            }
+
             // Store old program_id and enrollment_status before update
-            $oldProgramId = $application->program_id;
-            $isOfficiallyEnrolled = $application->enrollment_status === 'officially_enrolled';
-            
+            $oldProgramId = $freshApplication->program_id;
+            $isOfficiallyEnrolled = $freshApplication->enrollment_status === 'officially_enrolled';
+
             // Update application program_id
-            // If officially enrolled, keep status as 'accepted' and enrollment_status as 'officially_enrolled'
-            // If not officially enrolled, set status to 'transferred' (for interviewers during interview stage)
             $updateData = ['program_id' => $newProgramId];
-            
+
             // Only change status to 'transferred' if NOT officially enrolled
-            if (!$isOfficiallyEnrolled && $application->status !== 'transferred') {
+            if (!$isOfficiallyEnrolled && $freshApplication->status !== 'transferred') {
                 $updateData['status'] = 'transferred';
             }
-            
-            $application->update($updateData);
+
+            $freshApplication->update($updateData);
 
             // Safely compute performed_by: only use numeric IDs for FK constraint
             $authUser = auth()->user();
@@ -485,11 +573,11 @@ class RecordStaffDashboardController extends Controller
 
             // Create ApplicationProcess record with action='course_changed', stage='records', status='completed'
             ApplicationProcess::create([
-                'application_id' => $application->id,
+                'application_id' => $freshApplication->id,
                 'stage'          => 'records',
                 'action'         => 'course_changed',
                 'status'         => 'completed',
-                'reviewer_notes' => 'Changed from program ID ' . $oldProgramId . ' to ' . $newProgramId . 
+                'reviewer_notes' => 'Changed from program ID ' . $oldProgramId . ' to ' . $newProgramId .
                                    ($isOfficiallyEnrolled ? ' (officially enrolled - status preserved)' : ''),
                 'performed_by'   => $performedBy,
                 'ip_address'     => request()->ip()
@@ -577,7 +665,7 @@ class RecordStaffDashboardController extends Controller
      * Tag an applicant as officially enrolled
      * Also updates the applicant's role in IDP from "applicant" to "student"
      */
-    public function tag(Request $request, $id)
+    public function tag(EnrollmentTagRequest $request, $id)
     {
         $this->ensureRole($this->getRoleId());
 
@@ -596,6 +684,39 @@ class RecordStaffDashboardController extends Controller
             ], 403);
         }
 
+        // Short-circuit: if already officially enrolled, return 409 immediately
+        // (do this before the Start Review gate so idempotency is preserved)
+        if ($application->enrollment_status === 'officially_enrolled') {
+            return response()->json([
+                'message' => 'Application is already officially enrolled.',
+            ], 409);
+        }
+
+        // Enforce Start Review: records process must have started_at set
+        $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            ->where('stage', 'records')
+            ->whereIn('status', ['in_progress', 'returned'])
+            ->latest()
+            ->first();
+
+        if (!$recordsProcess || !$recordsProcess->started_at) {
+            return response()->json([
+                'message' => 'You must start the review before tagging an applicant as enrolled.',
+            ], 403);
+        }
+
+        // Separation of Duties check: cannot tag if the actor performed document evaluation, grade evaluation, or interview
+        $evaluatedByActor = $application->processes()
+            ->whereIn('stage', ApplicationProcess::EVALUATION_STAGES)
+            ->where('performed_by', auth()->id())
+            ->exists();
+
+        if ($evaluatedByActor) {
+            return response()->json([
+                'message' => 'Separation of duties violation: You cannot tag an applicant whose evaluation or interview you personally performed.'
+            ], 403);
+        }
+
         // Check if COR is uploaded
         $corFront = \App\Models\UserFile::where('user_id', (string) $id)->where('type', 'cor_front')->first();
         $corBack = \App\Models\UserFile::where('user_id', (string) $id)->where('type', 'cor_back')->first();
@@ -606,16 +727,33 @@ class RecordStaffDashboardController extends Controller
             ], 403);
         }
 
+        $reason = $request->validated('reason');
+        $oldStatus = $application->status;
+        $oldEnrollmentStatus = $application->enrollment_status;
+        $newStatus = 'accepted';
+        $newEnrollmentStatus = 'officially_enrolled';
+
         DB::beginTransaction();
         try {
-            $application->update([
-                'status'            => 'accepted',
-                'enrollment_status' => 'officially_enrolled',
+            // Lock the application row to prevent parallel double-tags
+            $freshApplication = Application::lockForUpdate()->findOrFail($application->id);
+
+            // Re-check enrollment status on the locked row
+            if ($freshApplication->enrollment_status === 'officially_enrolled') {
+                DB::rollBack();
+                return response()->json([
+                    'message' => 'Application is already officially enrolled.',
+                ], 409);
+            }
+
+            $freshApplication->update([
+                'status'            => $newStatus,
+                'enrollment_status' => $newEnrollmentStatus,
             ]);
 
             ApplicationProcess::updateOrCreate(
                 [
-                    'application_id' => $application->id,
+                    'application_id' => $freshApplication->id,
                     'stage'          => 'records'
                 ],
                 [
@@ -626,34 +764,27 @@ class RecordStaffDashboardController extends Controller
                 ]
             );
 
-            DB::commit();
+            // Synchronous audit log write within the same transaction — failure will rollback status change
+            $this->auditLogService->logActivitySync(
+                AuditLog::ACTION_UPDATE,
+                'Applications',
+                "Tagged applicant (user_id: {$id}, application_id: {$freshApplication->id}) as officially enrolled (status: '{$oldStatus}' -> '{$newStatus}', enrollment_status: '{$oldEnrollmentStatus}' -> '{$newEnrollmentStatus}'). Reason: {$reason}",
+                auth()->user(),
+                AuditLog::CATEGORY_ADMISSION_DATA
+            );
 
-            // Log enrollment to audit logs (after commit)
-            try {
-                $this->auditLogService->logActivity(
-                    'UPDATE',
-                    'Enrollment Status',
-                    "Manually tagged student {$user->firstname} {$user->lastname} (User ID: {$user->id}) as officially enrolled by " . (auth()->user()->username ?? 'unknown'),
-                    $user,
-                    \App\Models\AuditLog::CATEGORY_SYSTEM_CHANGE
-                );
-            } catch (\Exception $auditException) {
-                Log::error('Failed to log enrollment to audit', [
-                    'user_id' => $user->id ?? null,
-                    'error' => $auditException->getMessage(),
-                ]);
-            }
+            DB::commit();
 
             // Update the applicant's role in IDP from "applicant" to "student" via queue
             $this->dispatchIdpUpdate($id, $request->input('mfa_code'));
 
             // Return updated application data so frontend can update without full reload
-            $application->refresh();
+            $freshApplication->refresh();
 
             return response()->json([
                 'message'            => 'Tagged as officially enrolled successfully',
-                'enrollment_status'  => $application->enrollment_status,
-                'application_status' => $application->status,
+                'enrollment_status'  => $freshApplication->enrollment_status,
+                'application_status' => $freshApplication->status,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();
@@ -770,7 +901,7 @@ class RecordStaffDashboardController extends Controller
     /**
      * Untag an applicant from officially enrolled (revert to temporary)
      */
-    public function untag($id)
+    public function untag(EnrollmentTagRequest $request, $id)
     {
         $this->ensureRole($this->getRoleId());
 
@@ -783,15 +914,32 @@ class RecordStaffDashboardController extends Controller
             ], 400);
         }
 
+        $reason = $request->validated('reason');
+        $oldStatus = $application->status;
+        $oldEnrollmentStatus = $application->enrollment_status;
+        $newStatus = 'cleared_for_enrollment';
+        $newEnrollmentStatus = 'temporary';
+
         DB::beginTransaction();
         try {
-            $application->update([
-                'status'            => 'cleared_for_enrollment',
-                'enrollment_status' => 'temporary',
+            // Lock the application row to prevent parallel double-untags
+            $freshApplication = Application::lockForUpdate()->findOrFail($application->id);
+
+            // Re-check enrollment status on the locked row
+            if ($freshApplication->enrollment_status !== 'officially_enrolled') {
+                DB::rollBack();
+                return response()->json([
+                    'message' => 'Application is not officially enrolled.',
+                ], 400);
+            }
+
+            $freshApplication->update([
+                'status'            => $newStatus,
+                'enrollment_status' => $newEnrollmentStatus,
             ]);
 
             // Update records process
-            $recordsProcess = ApplicationProcess::where('application_id', $application->id)
+            $recordsProcess = ApplicationProcess::where('application_id', $freshApplication->id)
                 ->where('stage', 'records')
                 ->first();
 
@@ -804,23 +952,16 @@ class RecordStaffDashboardController extends Controller
                 ]);
             }
 
-            DB::commit();
+            // Synchronous audit log write within the same transaction — failure will rollback status change
+            $this->auditLogService->logActivitySync(
+                AuditLog::ACTION_UPDATE,
+                'Applications',
+                "Untagged applicant (user_id: {$id}, application_id: {$freshApplication->id}) from officially enrolled to temporary (status: '{$oldStatus}' -> '{$newStatus}', enrollment_status: '{$oldEnrollmentStatus}' -> '{$newEnrollmentStatus}'). Reason: {$reason}",
+                auth()->user(),
+                AuditLog::CATEGORY_ADMISSION_DATA
+            );
 
-            // Log untag to audit logs (after commit)
-            try {
-                $this->auditLogService->logActivity(
-                    'UPDATE',
-                    'Enrollment Status',
-                    "Reverted student {$user->firstname} {$user->lastname} (User ID: {$user->id}) from officially enrolled to temporary by " . (auth()->user()->username ?? 'unknown'),
-                    $user,
-                    \App\Models\AuditLog::CATEGORY_SYSTEM_CHANGE
-                );
-            } catch (\Exception $auditException) {
-                Log::error('Failed to log untag to audit', [
-                    'user_id' => $user->id ?? null,
-                    'error' => $auditException->getMessage(),
-                ]);
-            }
+            DB::commit();
 
             return response()->json(['message' => 'Reverted to temporary enrolled successfully']);
         } catch (\Exception $e) {
