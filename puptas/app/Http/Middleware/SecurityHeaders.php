@@ -77,7 +77,7 @@ class SecurityHeaders
         $permissionsPolicy = implode(', ', [
             'accelerometer=()',
             'ambient-light-sensor=()',
-            'autoplay=()',
+            'autoplay=(self)',
             'battery=()',
             'camera=()',
             'display-capture=()',
@@ -93,6 +93,7 @@ class SecurityHeaders
             'picture-in-picture=()',
             'publickey-credentials-get=()',
             'screen-wake-lock=()',
+            'speaker-selection=(self)',
             'sync-xhr=()',
             'usb=()',
             'xr-spatial-tracking=()',
