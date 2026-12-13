@@ -682,7 +682,7 @@ const totalApplicationsCount = computed(() =>
 
                     <!-- Untag / revert -->
                     <button
-                        v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled'"
+                        v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled' && hasStartedReview"
                         @click="openUntagModal"
                         class="w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition font-medium text-xs min-h-[40px] flex items-center justify-center gap-2"
                     >

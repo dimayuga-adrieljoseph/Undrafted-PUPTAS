@@ -789,7 +789,7 @@ const chartOptions = {
                         </div>
 
                         <!-- Return/flag form -->
-                        <div v-else class="space-y-2">
+                        <div v-else-if="isEvaluating" class="space-y-2">
                             <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400">Reason <span class="text-gray-400">({{ returnNoteCharCount }}/400)</span></label>
                             <textarea
                                 v-model="returnNote"

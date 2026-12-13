@@ -694,8 +694,8 @@ const chartOptions = {
                         >Cancel Interview</button>
                     </div>
 
-                    <!-- Program selection -->
-                    <div>
+                    <!-- Program selection — only after interview starts -->
+                    <div v-if="interviewStartTime">
                         <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">Select Program</label>
                         <select
                             v-model="selectedProgramId"
@@ -711,8 +711,8 @@ const chartOptions = {
                         </p>
                     </div>
 
-                    <!-- Interview notes -->
-                    <div>
+                    <!-- Interview notes — only after interview starts -->
+                    <div v-if="interviewStartTime">
                         <label class="block text-[11px] font-medium text-gray-600 dark:text-gray-400 mb-1">Notes <span class="text-gray-400">(optional)</span></label>
                         <textarea
                             v-model="interviewNotes"

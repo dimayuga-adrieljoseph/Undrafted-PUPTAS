@@ -423,7 +423,7 @@ onUnmounted(() => {
           <!-- Sub -->
           <p class="hero-sub text-base sm:text-lg text-[#555] dark:text-gray-400 leading-relaxed max-w-[44ch] mb-10">
             PUPTAS is the official digital admissions platform for
-            <strong class="text-[#151515] font-semibold">PUP Taguig Campus</strong>.
+            <strong class="text-[#151515] dark:text-gray-100 font-semibold">PUP Taguig Campus</strong>.
             Complete your application, submit documents, and track every stage of your admission — entirely online.
           </p>
 
@@ -455,7 +455,7 @@ onUnmounted(() => {
               <div class="text-2xl sm:text-3xl font-extrabold text-[#800000] tabular-nums">
                 {{ stat.value.toLocaleString() }}{{ stat.suffix }}
               </div>
-              <div class="text-xs text-[#888] dark:text-gray-500 font-semibold mt-0.5 leading-tight">{{ stat.label }}</div>
+              <div class="text-xs text-[#888] dark:text-gray-400 font-semibold mt-0.5 leading-tight">{{ stat.label }}</div>
             </div>
           </div>
         </div>
@@ -466,7 +466,7 @@ onUnmounted(() => {
           <img
             src="/assets/images/1.jpg"
             alt="PUP Taguig Campus"
-            class="absolute inset-0 w-full h-full object-cover object-center"
+            class="absolute inset-0 w-full h-full object-cover object-left"
             fetchpriority="high"
           />
           <!-- Maroon overlay for brand cohesion -->
@@ -557,20 +557,20 @@ onUnmounted(() => {
             :key="step.number"
             data-reveal
             :style="{ '--reveal-delay': `${i * 60}ms` }"
-            class="reveal-up p-6 sm:p-8 flex flex-col gap-4 hover:bg-[#800000]/[0.02] dark:hover:bg-maroon-900/20 transition-colors duration-200 group cursor-default"
+            class="reveal-up p-6 sm:p-8 flex flex-col gap-4 bg-[#FAFAFA] dark:bg-gray-800 hover:bg-[#800000]/[0.02] dark:hover:bg-[#800000]/10 transition-colors duration-200 group cursor-default"
           >
             <!-- Step number + phase -->
             <div class="flex items-start justify-between gap-2">
               <span class="text-[2.5rem] font-extrabold text-[#800000]/10 group-hover:text-[#800000]/20 leading-none transition-colors duration-200 select-none">
                 {{ step.number }}
               </span>
-              <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-[#800000] bg-[#800000]/8 px-2 py-0.5 rounded mt-1 flex-shrink-0">
+              <span class="inline-block text-[10px] font-bold uppercase tracking-widest text-[#800000] dark:text-[#fca5a5] bg-[#800000]/8 dark:bg-[#800000]/25 px-2 py-0.5 rounded mt-1 flex-shrink-0">
                 {{ step.phase }}
               </span>
             </div>
 
             <!-- Icon -->
-            <div class="w-10 h-10 rounded bg-[#800000]/8 group-hover:bg-[#800000] flex items-center justify-center transition-colors duration-200 flex-shrink-0">
+            <div class="w-10 h-10 rounded bg-[#800000]/8 dark:bg-[#800000]/25 group-hover:bg-[#800000] flex items-center justify-center transition-colors duration-200 flex-shrink-0">
               <svg v-if="step.icon === 'mail'"       class="w-5 h-5 text-[#800000] group-hover:text-white transition-colors duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg>
               <svg v-else-if="step.icon === 'key'"   class="w-5 h-5 text-[#800000] group-hover:text-white transition-colors duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
               <svg v-else-if="step.icon === 'user'"  class="w-5 h-5 text-[#800000] group-hover:text-white transition-colors duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
@@ -590,7 +590,7 @@ onUnmounted(() => {
         </div>
 
         <!-- Inline CTA -->
-        <div data-reveal class="reveal-up mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 border border-gray-200 dark:border-gray-800 rounded">
+        <div data-reveal class="reveal-up mt-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-6 border border-gray-200 dark:border-gray-700 rounded">
           <div>
             <p class="text-sm font-bold text-[#151515] dark:text-white mb-0.5">Ready to begin?</p>
             <p class="text-sm text-[#777] dark:text-gray-400">Log in to PUPTAS to start your application.</p>
@@ -697,7 +697,7 @@ onUnmounted(() => {
               :key="i"
               data-reveal
               :style="{ '--reveal-delay': `${i * 50}ms` }"
-              class="reveal-up border border-gray-200 dark:border-gray-800 rounded overflow-hidden"
+              class="reveal-up border border-gray-200 dark:border-gray-700 rounded overflow-hidden"
             >
               <button
                 type="button"
@@ -729,8 +729,8 @@ onUnmounted(() => {
                 leave-from-class="opacity-100"
                 leave-to-class="opacity-0"
               >
-                <div v-show="openFaq === i" class="px-6 pb-5 border-t border-gray-100 dark:border-gray-800">
-                  <p class="text-sm text-[#555] dark:text-gray-400 leading-relaxed pt-4">{{ faq.a }}</p>
+                <div v-show="openFaq === i" class="px-6 pb-5 border-t border-gray-100 dark:border-gray-700">
+                  <p class="text-sm text-[#555] dark:text-gray-300 leading-relaxed pt-4">{{ faq.a }}</p>
                 </div>
               </transition>
             </div>
@@ -762,7 +762,7 @@ onUnmounted(() => {
           <div data-reveal class="reveal-up flex flex-col sm:flex-row gap-4">
             <button
               @click="goToLogin"
-              class="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded font-bold text-sm text-[#800000] hover:bg-[#FFFBEA] active:scale-95 transition-all duration-200 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#800000]"
+              class="group inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded font-bold text-sm bg-white text-[#800000] hover:bg-[#FFFBEA] active:scale-95 transition-all duration-200 shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#800000]"
             >
               Log In to PUPTAS
               <svg class="w-4 h-4 group-hover:translate-x-0.5 transition-transform duration-200" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">

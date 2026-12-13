@@ -1032,7 +1032,7 @@ const clearFilters = () => {
                                             Tag: Enrolled
                                         </button>
                                         <button
-                                            v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled'"
+                                            v-if="selectedUser?.application?.enrollment_status === 'officially_enrolled' && hasStartedReview"
                                             @click="openUntagModal"
                                             class="flex-1 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition flex items-center justify-center gap-2">
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
